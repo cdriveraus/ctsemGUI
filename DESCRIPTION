@@ -18,13 +18,15 @@ Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.2.0)
 Imports:
+    bslib,
     callr,
     Matrix,
-    ctsem (>= 3.11.1),
+    ctsem (>= 4.0.0),
     shiny,
     methods,
     utils,
     igraph,
+    jsonlite,
     ggraph,
     ggplot2
 Suggests:
