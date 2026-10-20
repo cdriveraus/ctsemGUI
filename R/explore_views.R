@@ -59,10 +59,12 @@ ctgui_explore_view_families <- function(entry, params) {
   }
   failing <- f$family[f$p_adj < ad$alpha]
   list(title = "Adequacy families",
-    caption = paste0(if (ad$adequate) "Adequate" else "Not adequate", " at alpha = ",
-      ad$alpha, if (length(failing)) paste0(": ", paste(failing, collapse = ", "),
-        " reject the model") else ": no family rejects the model",
-      if (!ad$adequate && isTRUE(ad$close_fit)) ", though the fit is close" else "", ".",
+    caption = paste0(if (ad$adequate) "No misfit detected" else "Misfit detected",
+      " at alpha = ", ad$alpha, if (length(failing)) paste0(": ",
+        paste(failing, collapse = ", "), " reject the model") else
+        ": no family rejects the model",
+      if (!ad$adequate && isTRUE(ad$close_fit))
+        ", each shown within the close-fit bound" else "", ".",
       ctgui_explore_size_sentence(ad)),
     plot = plot(ad), tables = tables, height = ctgui_explore_rows_height(nrow(f)))
 }

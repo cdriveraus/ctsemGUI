@@ -16,7 +16,7 @@ ctgui_explore_help <- function() {
         "The checks of the model you opened, and what they point to. Work through",
         "the numbered pages in order; each says what it shows and how to read it."),
       steps = list(
-        c("Is the model adequate?", "adequacy", paste(
+        c("Do the checks detect misfit?", "adequacy", paste(
           "The adequacy checks test the model in families, each aimed at one way a",
           "continuous-time model can fall short. Start with the families plot below:",
           "a red family rejects the model.")),
@@ -48,13 +48,17 @@ ctgui_explore_help <- function() {
         "the family's p-value after Holm's adjustment for testing several",
         "families; the dashed line is alpha. Red families reject the model."),
       read = paste(
-        "The model is adequate when no family rejects. A rejection says the data",
-        "contain a pattern the model does not reproduce; it does not say how large",
-        "the pattern is, and with many observations small departures are",
-        "detected. 'Size of what remains' gives the root mean square of the",
-        "residual correlations left, with an interval. Below the close-fit bound",
-        "(0.05 by default) the remaining correlations are small on average, though",
-        "one specific feature can still be missing. Very small p-values can sit at",
+        "When no family rejects, these checks did not detect misfit -- which is",
+        "not the same as the model being right: each family has limited power",
+        "against departures it does not target. A rejection says the data contain",
+        "a pattern the model does not reproduce; it does not say how large the",
+        "pattern is, and with many observations small departures are detected.",
+        "'Size of what remains' gives the root mean square of the residual",
+        "correlations left, with a 95% interval. A fit is called close only when",
+        "that size is shown below the bound (0.05 by default): its interval's",
+        "upper end under it. Even then it is an average over many correlations;",
+        "one large discrepancy, or a biased estimate of what you care about, can",
+        "sit under a small average. Very small p-values can sit at",
         "the bootstrap's floor, 1 / (nboot + 1) before adjustment: read them as",
         "'at least this small'."),
       means = paste(

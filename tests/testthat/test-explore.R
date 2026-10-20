@@ -117,7 +117,7 @@ test_that("each view gives a title, a caption, and its plot and tables", {
     expect_silent(ggplot2::ggplot_build(v$plot))
     expect_true(v$height >= 1.5 && v$height <= 14)
   }
-  expect_match(view("families", e)$caption, "Not adequate.*periodic")
+  expect_match(view("families", e)$caption, "Misfit detected.*periodic")
   # The worst family by default; the statistics sorted by |z|, with only the
   # columns that say something.
   f <- view("family", e)
@@ -221,7 +221,7 @@ test_that("the server shows the model's results, adds views to the report and wr
     session$flushReact()
     session$setInputs(model = "1", family = "periodic", err_element = "error",
       err_against = "clock", err_period = 24, score_family = "all")
-    expect_match(output$vb_adequacy$html, "Not adequate")
+    expect_match(output$vb_adequacy$html, "Misfit detected")
     expect_match(output$vb_changes$html, "2 proposed")
     expect_false(session$isClosed())
     expect_identical(output$family_title, "Adequacy: periodic")

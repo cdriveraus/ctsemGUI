@@ -61,7 +61,7 @@ ctgui_explore_server <- function(entry) {
       if (is.null(ad)) return(value_box("Adequacy", "Not run", "Run the checks from the side bar.",
         "secondary"))
       failing <- ad$families$family[ad$families$p_adj < ad$alpha]
-      value_box("Adequacy", if (ad$adequate) "Adequate" else "Not adequate",
+      value_box("Adequacy", if (ad$adequate) "No misfit detected" else "Misfit detected",
         if (length(failing)) paste("Rejected by:", paste(failing, collapse = ", ")) else
           paste("No family rejects at alpha =", ad$alpha),
         if (ad$adequate) "success" else "warning")
