@@ -95,6 +95,16 @@ test_that("the explorer opens on results, a search, or a checkpoint, and refuses
   expect_error(ex("ctgui_explore_entry")(1:3), "needs to be a fit")
 })
 
+test_that("covariates a model already has are left out of its checks", {
+  covs <- data.frame(id = 1:3, z = 1:3, w = 3:1)
+  available <- ex("ctgui_explore_available_covariates")
+  fit <- list(modelbase = list(TIpredNames = "z", subjectIDname = "id"))
+  expect_identical(names(available(covs, fit)), c("id", "w"))
+  fit$modelbase$TIpredNames <- c("z", "w")
+  expect_null(available(covs, fit))
+  expect_identical(available(covs, NULL), covs)
+})
+
 test_that("each view gives a title, a caption, and its plot and tables", {
   e <- ex("ctgui_explore_entry")(.explore_results())
   view <- ex("ctgui_explore_view")

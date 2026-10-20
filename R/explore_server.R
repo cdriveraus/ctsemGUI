@@ -280,7 +280,8 @@ ctgui_explore_server <- function(entry) {
       }
       fit
     }
-    covariates <- function() current()$covariates
+    covariates <- function() ctgui_explore_available_covariates(current()$covariates,
+      current()$fit)
 
     shiny::observeEvent(input$run_adequacy, {
       fit <- with_fit()

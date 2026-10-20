@@ -98,6 +98,18 @@ ctgui_explore_entry <- function(x, label = "Model 1") {
 
 ctgui_explore_is_fit <- function(x) inherits(x, c("ctJuliaFit", "ctStanFit"))
 
+# The covariates a model can still take. ctsem's checks refuse one the model
+# already has as a time independent predictor -- as a kept covariate change
+# makes it -- and ctModelImprove() leaves those out of its own screens.
+ctgui_explore_available_covariates <- function(covariates, fit) {
+  if (is.null(covariates) || is.null(fit)) return(covariates)
+  model <- ctgui_ctsem_fit_model(fit)
+  keep <- setdiff(names(covariates), model$TIpredNames)
+  ids <- intersect(c(model$subjectIDname, "id"), keep)
+  if (!length(ids) || length(setdiff(keep, ids)) < 1L) return(NULL)
+  covariates[, keep, drop = FALSE]
+}
+
 # A search still running, from its checkpoint: what it has kept so far, and
 # its history, in the shape of a finished search's result.
 ctgui_explore_from_checkpoint <- function(x) {
