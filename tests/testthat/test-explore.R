@@ -165,6 +165,43 @@ test_that("the report is one HTML file with the views as they were shown", {
   expect_match(html, "drift_eta1 individually varying")
 })
 
+test_that("every family, test, view and link has its explanation", {
+  help <- ex("ctgui_explore_help")()
+  # Every family ctFitAdequacy() can run, including those run only when asked.
+  families <- c(eval(formals(ctsem::ctFitAdequacy)$families), "scores", "lagged")
+  expect_true(all(paste0("family_", families) %in% names(help)))
+  expect_true(all(paste0("score_", eval(formals(ctsem::ctScoreTest)$tests)) %in% names(help)))
+  expect_true(all(paste0("errors_", ex("ctgui_explore_against")) %in% names(help)))
+  pages <- c("overview", "adequacy", "errors", "score", "changes", "search", "parameters",
+    "report")
+  targets <- unlist(c(lapply(help, function(h) vapply(h$nxt, `[`, "", 2)),
+    lapply(help$workflow$steps, `[`, 2)))
+  expect_true(all(sub(":.*$", "", targets) %in% pages))
+  against <- sub("^errors:([^:]*).*$", "\\1", grep("^errors:", targets, value = TRUE))
+  expect_true(all(against %in% c("family", ex("ctgui_explore_against"))))
+  full <- as.character(ex("ctgui_explore_help_ui")("family_periodic", TRUE))
+  brief <- as.character(ex("ctgui_explore_help_ui")("family_periodic", FALSE))
+  expect_match(full, "How to read it")
+  expect_false(grepl("How to read it", brief))
+  expect_match(brief, "cycle the model lacks")
+})
+
+test_that("a model with no checks run yet says so on every page", {
+  e <- ex("ctgui_explore_entry")(list(score = .explore_results()$score))
+  shiny::testServer(ex("ctgui_explore_server")(e), {
+    session$flushReact()
+    session$setInputs(model = "1", err_element = "error", err_against = "clock",
+      score_family = "all")
+    # An error in any observer ends the session.
+    expect_false(session$isClosed())
+    expect_match(output$workflow$html, "not run")
+    expect_match(output$vb_adequacy$html, "Not run")
+    expect_match(output$vb_changes$html, "Not looked for")
+    expect_match(output$families_caption$html, "not been run")
+    expect_match(output$score_title, "Score tests")
+  })
+})
+
 test_that("the server shows the model's results, adds views to the report and writes it", {
   e <- ex("ctgui_explore_entry")(.explore_results())
   # The page builds before any result fills its choices.
@@ -176,7 +213,14 @@ test_that("the server shows the model's results, adds views to the report and wr
       err_against = "clock", err_period = 24, score_family = "all")
     expect_match(output$vb_adequacy$html, "Not adequate")
     expect_match(output$vb_changes$html, "2 proposed")
+    expect_false(session$isClosed())
     expect_identical(output$family_title, "Adequacy: periodic")
+    expect_match(output$family_help$html, "How to read it")
+    expect_match(output$family_help$html, "rhythm")
+    expect_match(output$families_caption$html, "What remains")
+    session$setInputs(explain = FALSE)
+    expect_false(grepl("How to read it", output$family_help$html))
+    session$setInputs(explain = TRUE)
     expect_match(output$families_tables$html, "residuals")
     session$setInputs(add_families = 1)
     session$setInputs(add_errors = 1)

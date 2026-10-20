@@ -62,8 +62,22 @@ ctgui_explore_view_families <- function(entry, params) {
     caption = paste0(if (ad$adequate) "Adequate" else "Not adequate", " at alpha = ",
       ad$alpha, if (length(failing)) paste0(": ", paste(failing, collapse = ", "),
         " reject the model") else ": no family rejects the model",
-      if (!ad$adequate && isTRUE(ad$close_fit)) ", though the fit is close" else "", "."),
+      if (!ad$adequate && isTRUE(ad$close_fit)) ", though the fit is close" else "", ".",
+      ctgui_explore_size_sentence(ad)),
     plot = plot(ad), tables = tables, height = ctgui_explore_rows_height(nrow(f)))
+}
+
+# What remains, as the root mean square correlations over all gaps, in a
+# sentence.
+ctgui_explore_size_sentence <- function(ad) {
+  s <- ad$size
+  if (is.null(s) || !nrow(s)) return("")
+  s <- s[!grepl("shortest", s$measure), , drop = FALSE]
+  if (!nrow(s)) return("")
+  what <- sub(" correlation.*$", "", s$measure)
+  paste0(" What remains, as root mean square correlations: ", paste0(what, " ",
+    format(signif(s$estimate, 2)), " (up to ", format(signif(s$upper, 2)), ")",
+    collapse = ", "), "; a close fit is below ", s$close[1], ".")
 }
 
 ctgui_explore_view_family <- function(entry, params) {
@@ -82,7 +96,10 @@ ctgui_explore_view_family <- function(entry, params) {
     if (family == "periodic") 4.5 else ctgui_explore_rows_height(nrow(p$data))
   list(title = paste0("Adequacy: ", family), height = height,
     caption = paste0("The ", family, " family: ", nrow(s), " statistics; p = ",
-      signif(fam$p, 2), ", Holm-adjusted ", signif(fam$p_adj, 2), "."),
+      signif(fam$p, 2), ", Holm-adjusted ", signif(fam$p_adj, 2), ". It ",
+      if (isTRUE(fam$p_adj < ad$alpha)) "rejects" else "does not reject",
+      " the model at alpha = ", ad$alpha, "."),
+    family = family,
     plot = p,
     tables = list(Statistics = ctgui_explore_signif(s)))
 }

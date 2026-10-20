@@ -102,10 +102,44 @@ ctgui_explore_server <- function(entry) {
       search = shiny::reactive(ctgui_explore_view("search", current())),
       parameters = shiny::reactive(ctgui_explore_view("parameters", current())))
 
+    # --- explanations -------------------------------------------------------------
+
+    explain <- shiny::reactive(!isFALSE(input$explain))
+    output$workflow <- shiny::renderUI(ctgui_explore_workflow_ui(current(), explain()))
+    help <- ctgui_explore_help()
+    help_of <- list(
+      families = function(v) ctgui_explore_help_ui("families", explain()),
+      proposals = function(v) ctgui_explore_help_ui("proposals", explain()),
+      family = function(v) ctgui_explore_help_ui(paste0("family_", v$family %||% ""),
+        explain()),
+      errors = function(v) ctgui_explore_help_ui("errors", explain(),
+        means = help[[paste0("errors_", v$params$against %||% "clock")]]$means),
+      score = function(v) ctgui_explore_help_ui("score", explain(),
+        means = if (!is.null(v$params$family))
+          help[[paste0("score_", v$params$family)]]$means),
+      search = function(v) ctgui_explore_help_ui("search", explain()),
+      parameters = function(v) ctgui_explore_help_ui("parameters", explain()))
+    output$changes_help <- shiny::renderUI(ctgui_explore_help_ui("changes", explain()))
+    output$report_help <- shiny::renderUI(ctgui_explore_help_ui("report", explain()))
+    # A link to a page, or to the errors against something.
+    shiny::observeEvent(input$goto, {
+      to <- strsplit(input$goto, ":", fixed = TRUE)[[1]]
+      if (identical(to[1], "errors") && length(to) > 1L) {
+        if (to[2] == "family") {
+          show_errors()
+          return()
+        }
+        shiny::updateSelectInput(session, "err_against", selected = to[2])
+        shiny::updateCheckboxInput(session, "err_squared", value = "squared" %in% to)
+      }
+      bslib::nav_select("nav", to[1])
+    })
+
     plotted <- c("families", "family", "errors", "score", "search")
     lapply(names(view_of), function(key) {
       v <- view_of[[key]]
       output[[paste0(key, "_title")]] <- shiny::renderText(v()$title)
+      output[[paste0(key, "_help")]] <- shiny::renderUI(help_of[[key]](v()))
       if (key %in% plotted) output[[paste0(key, "_plot")]] <- shiny::renderPlot({
         p <- v()$plot
         shiny::validate(shiny::need(!is.null(p), v()$caption))
@@ -132,7 +166,9 @@ ctgui_explore_server <- function(entry) {
     shiny::observe({
       ad <- current()$adequacy
       if (is.null(ad)) {
-        shiny::updateRadioButtons(session, "family", choices = character())
+        # An empty set needs an empty selection: Shiny selects the first choice.
+        shiny::updateRadioButtons(session, "family", choices = character(),
+          selected = character())
         return()
       }
       f <- ad$families
@@ -180,7 +216,7 @@ ctgui_explore_server <- function(entry) {
       if (is.null(errors_for_family())) return(NULL)
       shiny::actionLink("show_errors", "Show the errors behind it", icon = shiny::icon("arrow-right"))
     })
-    shiny::observeEvent(input$show_errors, {
+    show_errors <- function() {
       to <- errors_for_family()
       if (is.null(to)) return()
       shiny::updateRadioButtons(session, "err_element", selected = to$element)
@@ -192,7 +228,8 @@ ctgui_explore_server <- function(entry) {
         shiny::updateCheckboxGroupInput(session, "err_vars", selected = to$variable)
       }
       bslib::nav_select("nav", "errors")
-    })
+    }
+    shiny::observeEvent(input$show_errors, show_errors())
 
     # --- the errors' controls follow the model and the quantity ---------------
 
