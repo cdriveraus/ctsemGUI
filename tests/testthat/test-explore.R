@@ -53,6 +53,10 @@ ex <- function(name) getFromNamespace(name, "ctsemGUI")
     statedependence = list(terms = data.frame(term = "eta1*eta1", equation = "eta1",
       reads = "DRIFT[eta1,eta1] varies with eta1", LM = 2, p = 0.15, p_adj = 0.15),
       joint = data.frame(equation = c("eta1", "all"), LM = c(2, 2), df = 1, p = c(0.15, 0.15))),
+    level = list(terms = data.frame(term = "drift_eta1 ~ mm1", parameter = "drift_eta1",
+      level = "mm1", matrix = "DRIFT", LM = 7, p = 0.008, estimate = 0.3, se = 0.1,
+      projected = TRUE, p_adj = 0.008),
+      joint = data.frame(level = c("mm1", "all"), LM = 7, df = 1, p = 0.008)),
     info = list(route = "laplace", nsubjects = 2)), class = "ctScoreTest")
   imp <- structure(list(fit = NULL, history = data.frame(round = c(1, 1, NA),
     family = c("heterogeneity", "periodic", "prune"),
@@ -110,6 +114,7 @@ test_that("each view gives a title, a caption, and its plot and tables", {
   view <- ex("ctgui_explore_view")
   for (v in list(view("families", e), view("family", e, list(family = "periodic")),
     view("score", e), view("score", e, list(family = "heterogeneity")),
+    view("score", e, list(family = "level")),
     view("search", e), view("errors", e))) {
     expect_true(nzchar(v$title))
     expect_true(nzchar(v$caption))
@@ -128,6 +133,7 @@ test_that("each view gives a title, a caption, and its plot and tables", {
   expect_equal(f$tables$Statistics$z[1], 4)
   s <- view("score", e)$tables$Families
   expect_identical(s$indicated[s$family == "heterogeneity"], 1L)
+  expect_identical(s$indicated[s$family == "level"], 1L)
   expect_identical(view("proposals", e)$tables$Changes$change[1],
     "drift_eta1 individually varying")
   # What has not been run says so.

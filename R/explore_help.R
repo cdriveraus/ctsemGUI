@@ -333,6 +333,11 @@ ctgui_explore_help <- function() {
     score_volatility = list(means = paste(
       "Whether a process's innovations are larger at higher (or lower) values of a",
       "state, as when negative affect is more variable when high.")),
+    score_level = list(means = paste(
+      "Whether a parameter shared by all subjects -- a drift, a diffusion, a",
+      "measurement error -- depends on a subject's level, the random intercept.",
+      "Where levels sit in the intercepts the latent states are deviations from",
+      "them, so the state dependence and volatility tests cannot see this.")),
     score_fixed = list(means = paste(
       "Whether freeing a cell the model fixes at zero -- a cross effect, a",
       "covariance, a cross loading, a predictor effect -- would improve the fit:",

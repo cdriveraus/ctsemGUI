@@ -113,8 +113,8 @@ ctgui_explore_score_families <- function(st) {
   has <- c(heterogeneity = !is.null(st$heterogeneity),
     covariates = length(st$covariates) > 0L,
     statedependence = !is.null(st$statedependence),
-    volatility = !is.null(st$volatility), fixed = !is.null(st$fixed),
-    instability = !is.null(st$instability))
+    volatility = !is.null(st$volatility), level = !is.null(st$level),
+    fixed = !is.null(st$fixed), instability = !is.null(st$instability))
   names(has)[has]
 }
 
@@ -129,6 +129,7 @@ ctgui_explore_score_table <- function(st, family) {
     statedependence = pick(st$statedependence$terms, c("equation", "term", "LM", "p", "p_adj",
       "reads")),
     volatility = pick(st$volatility$terms, c("equation", "by", "LM", "p", "p_adj")),
+    level = pick(st$level$terms, c("parameter", "level", "LM", "p", "p_adj", "estimate")),
     fixed = pick(st$fixed$cells, c("cell", "LM", "p", "p_adj", "estimate")),
     instability = pick(st$instability$parameters, c("ordering", "parameter", "L", "p", "p_adj")),
     NULL)
@@ -139,7 +140,7 @@ ctgui_explore_score_table <- function(st, family) {
 
 ctgui_explore_score_joint <- function(st, family) {
   j <- switch(family, statedependence = st$statedependence$joint,
-    volatility = st$volatility$joint, fixed = st$fixed$joint,
+    volatility = st$volatility$joint, level = st$level$joint, fixed = st$fixed$joint,
     instability = st$instability$joint, NULL)
   if (is.null(j) || !nrow(j)) NULL else ctgui_explore_signif(j)
 }
