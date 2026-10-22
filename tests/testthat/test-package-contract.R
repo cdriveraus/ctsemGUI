@@ -1,9 +1,9 @@
-test_that("the launcher is the only exported package API", {
-  expect_equal(getNamespaceExports("ctsemGUI"), "ctgui_launch_app")
+test_that("the two launchers -- the model builder and the diagnostics explorer -- are the only exported package API", {
+  expect_setequal(getNamespaceExports("ctsemGUI"), c("ctgui_launch_app", "ctgui_explore"))
 })
 
 test_that("runtime dependencies satisfy the supported ctsem contract", {
-  expect_gte(utils::packageVersion("ctsem"), numeric_version("3.11.1"))
+  expect_gte(utils::packageVersion("ctsem"), numeric_version("4.0.0"))
   expect_true(requireNamespace("shiny", quietly = TRUE))
 })
 
