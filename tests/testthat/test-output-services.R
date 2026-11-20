@@ -30,7 +30,7 @@ test_that("data-source code covers every GUI source without private API calls", 
 })
 
 test_that("fit and uncertainty code reflects controls and remains valid R", {
-  control <- list(ridge = 1e-8, surrogateNpoints = NULL, imisMaxIter = 40L)
+  control <- list(ridge = 1e-8, isESS = NULL, imisMaxIter = 40L)
   fit <- ctgui_output_fit_code(list(
     optimize = TRUE, priors = FALSE, cores = 3L,
     uncertainty = "is", uncertainty_draws = "imis", finishsamples = 250L,
@@ -41,7 +41,7 @@ test_that("fit and uncertainty code reflects controls and remains valid R", {
   expect_match(fit_code, "model = model", fixed = TRUE)
   expect_match(fit_code, "uncertainty = \"is\"", fixed = TRUE)
   expect_match(fit_code, "verbose = 0L", fixed = TRUE)
-  expect_false(grepl("surrogateNpoints", fit_code, fixed = TRUE))
+  expect_false(grepl("isESS", fit_code, fixed = TRUE))
 
   no_optimize <- expect_parseable_code(ctgui_output_fit_code(list(optimize = FALSE)))
   expect_false(grepl("optimcontrol", no_optimize, fixed = TRUE))

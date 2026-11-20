@@ -394,30 +394,23 @@ ui <- shiny::fluidPage(
             ),
             shiny::tags$details(
               shiny::tags$summary(arg_label("Advanced method controls", "help_uncertainty_control", "ctOptimUncertainty argument: control")),
+              shiny::tags$p(class = "help-note", "Leave a field blank to use ctsem's default."),
               shiny::div(
                 class = "control-grid",
-                shiny::numericInput("fit_uncertainty_ridge", "Ridge", value = 1e-8, min = 0, step = 1e-8),
-                shiny::numericInput("fit_uncertainty_hessian_step", "Hessian step", value = 1e-3, min = 1e-8, step = 1e-3),
+                shiny::numericInput("fit_uncertainty_ridge", "Ridge", value = NA, min = 0, step = 1e-8),
+                shiny::numericInput("fit_uncertainty_hessian_step", "Hessian step", value = NA, min = 1e-8, step = 1e-3),
                 shiny::conditionalPanel(
-                  "input.fit_uncertainty_method === 'surrogate'",
-                  shiny::textInput("fit_uncertainty_surrogate_npoints", "Surrogate points (blank = automatic)", value = ""),
-                  shiny::numericInput("fit_uncertainty_surrogate_scale", "Surrogate scale", value = .5, min = .01, step = .1),
-                  shiny::checkboxInput("fit_uncertainty_surrogate_profile", "Profile surrogate curvature", value = TRUE),
-                  shiny::textInput("fit_uncertainty_surrogate_target_drop", "Profile target drop (blank = automatic)", value = ""),
-                  shiny::numericInput("fit_uncertainty_surrogate_max_step", "Profile maximum step", value = 64, min = 1, step = 1)
-                ),
-                shiny::conditionalPanel(
-                  "input.fit_uncertainty_method === 'is'",
-                  shiny::numericInput("fit_uncertainty_imis_max_iter", "IMIS maximum iterations", value = 50, min = 1, step = 1),
-                  shiny::numericInput("fit_uncertainty_imis_scale_init", "IMIS initial scale", value = 1.1, min = .01, step = .1),
-                  shiny::numericInput("fit_uncertainty_imis_tail_scale", "IMIS tail scale", value = 1.1, min = .01, step = .1),
-                  shiny::numericInput("fit_uncertainty_is_ess", "IMIS target ESS", value = 100, min = 1, step = 10),
-                  shiny::numericInput("fit_uncertainty_is_itersize", "IMIS batch size", value = 1000, min = 1, step = 100)
+                  "input.fit_uncertainty_method === 'is' || input.fit_uncertainty_method === 'checked'",
+                  shiny::numericInput("fit_uncertainty_imis_max_iter", "IMIS maximum iterations", value = NA, min = 1, step = 1),
+                  shiny::numericInput("fit_uncertainty_imis_scale_init", "IMIS initial scale", value = NA, min = .01, step = .1),
+                  shiny::numericInput("fit_uncertainty_imis_tail_scale", "IMIS tail scale", value = NA, min = .01, step = .1),
+                  shiny::numericInput("fit_uncertainty_is_ess", "IMIS target ESS", value = NA, min = 1, step = 10),
+                  shiny::numericInput("fit_uncertainty_is_itersize", "IMIS batch size", value = NA, min = 1, step = 100)
                 ),
                 shiny::conditionalPanel(
                   "input.fit_uncertainty_method === 'fullbootstrap'",
-                  shiny::numericInput("fit_uncertainty_bootstrap_fit_cores", "Cores per bootstrap refit", value = 1, min = 1, step = 1),
-                  shiny::numericInput("fit_uncertainty_bootstrap_tol", "Bootstrap optimizer tolerance", value = 1e-5, min = 1e-10, step = 1e-5)
+                  shiny::numericInput("fit_uncertainty_bootstrap_fit_cores", "Cores per bootstrap refit", value = NA, min = 1, step = 1),
+                  shiny::numericInput("fit_uncertainty_bootstrap_tol", "Bootstrap optimizer tolerance", value = NA, min = 1e-10, step = 1e-5)
                 )
               )
             )

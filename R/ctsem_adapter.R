@@ -274,7 +274,8 @@ ctgui_ctsem_fit_statistics <- function(fit) {
     c("stanfit", "optimfit", "value"),
     c("optimfit", "value"),
     c("fitStatistics", "logposterior"),
-    c("logposterior")
+    c("logposterior"),
+    c("estimate", "logposterior")
   ), NA_real_))
   rawest <- ctgui_ctsem_fit_value(fit, list(
     c("stanfit", "rawest"), c("rawest")
@@ -301,6 +302,15 @@ ctgui_ctsem_fit_statistics <- function(fit) {
     # is what makes BIC comparable across the two engines.
     fitted_data <- ctgui_ctsem_fit_value(fit, list(c("data")))
     if (is.data.frame(fitted_data)) nobs <- as.integer(nrow(fitted_data))
+  }
+  # ctsem 4.0's logLik() methods, on either backend, carry the degrees of
+  # freedom and the observation count. A Julia fit's $data is no longer the
+  # fitted data frame there, so this is where its row count comes from.
+  ll <- tryCatch(suppressWarnings(stats::logLik(fit)), error = function(error) NULL)
+  if (inherits(ll, "logLik") && length(ll) == 1L && is.finite(as.numeric(ll))) {
+    if (is.na(loglik)) loglik <- as.numeric(ll)
+    if (is.na(npars)) npars <- suppressWarnings(as.integer(ctgui_ctsem_numeric_scalar(attr(ll, "df"))))
+    if (is.na(nobs)) nobs <- suppressWarnings(as.integer(ctgui_ctsem_numeric_scalar(attr(ll, "nobs"))))
   }
 
   if (is.na(loglik)) {

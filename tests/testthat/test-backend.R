@@ -72,6 +72,16 @@ test_that("observation count is recovered for a Julia fit so BIC is comparable",
   no_data <- julia_fit_stub()
   no_data$data <- NULL
   expect_true(is.na(ctgui_ctsem_fit_statistics(no_data)$nobs))
+
+  # From ctsem 4.0 a Julia fit's $data is the prepared data list, not a data
+  # frame, and logLik() gives the log likelihood, parameter count and row count.
+  skip_if_not(is.function(utils::getS3method("logLik", "ctJuliaFit", optional = TRUE)))
+  current <- julia_fit_stub()
+  current$data <- list(ndatapoints = 99L)
+  current$standata <- list(ndatapoints = 99L)
+  current$estimate <- list(loglik = -50, logposterior = -53, raw = c(0.1, 0.2, 0.3, 0.4))
+  expect_equal(ctgui_ctsem_fit_statistics(current),
+    list(loglik = -50, logposterior = -53, npars = 4L, nobs = 99L))
 })
 
 test_that("the backend is named for display", {

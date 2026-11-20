@@ -1,7 +1,8 @@
 test_that("uncertainty choices keep importance sampling unambiguous", {
-  expect_true(all(c("hessian", "surrogate", "is", "bootstrap", "fullbootstrap", "sandwich", "opg") %in%
+  expect_true(all(c("hessian", "checked", "is", "bootstrap", "fullbootstrap", "sandwich", "opg") %in%
     unname(ctgui_uncertainty_method_choices())))
   expect_equal(unname(ctgui_uncertainty_draw_choices("is")), "imis")
+  expect_equal(unname(ctgui_uncertainty_draw_choices("checked")), "imis")
   expect_true("empirical" %in% unname(ctgui_uncertainty_draw_choices("bootstrap")))
   expect_false("empirical" %in% unname(ctgui_uncertainty_draw_choices("hessian")))
   expect_equal(ctgui_uncertainty_default_draws("is"), "imis")
@@ -9,9 +10,12 @@ test_that("uncertainty choices keep importance sampling unambiguous", {
 })
 
 test_that("uncertainty control normalizes optional values and fit control", {
-  control <- ctgui_uncertainty_control(surrogate_npoints = "", surrogate_profile_target_drop = "")
-  expect_null(control$surrogateNpoints)
-  expect_null(control$surrogateProfileTargetDrop)
+  # Blank fields are left to ctsem's defaults, which depend on the method.
+  expect_length(ctgui_uncertainty_control(), 0L)
+  control <- ctgui_uncertainty_control(is_ess = "", imis_max_iter = NA, is_itersize = "250")
+  expect_null(control$isESS)
+  expect_null(control$imisMaxIter)
+  expect_identical(control$isitersize, 250L)
   optimcontrol <- ctgui_uncertainty_optimcontrol("is", "normal", finishsamples = 25, control = control)
   expect_equal(optimcontrol$uncertainty, "is")
   expect_equal(optimcontrol$uncertaintyDraws, "imis")

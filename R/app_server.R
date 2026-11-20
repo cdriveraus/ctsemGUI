@@ -622,11 +622,6 @@ uncertainty_control <- function() {
   ctgui_uncertainty_control(
     ridge = input$fit_uncertainty_ridge,
     hessian_step = input$fit_uncertainty_hessian_step,
-    surrogate_npoints = input$fit_uncertainty_surrogate_npoints,
-    surrogate_scale = input$fit_uncertainty_surrogate_scale,
-    surrogate_profile = input$fit_uncertainty_surrogate_profile,
-    surrogate_profile_target_drop = input$fit_uncertainty_surrogate_target_drop,
-    surrogate_profile_max_step = input$fit_uncertainty_surrogate_max_step,
     imis_max_iter = input$fit_uncertainty_imis_max_iter,
     imis_scale_init = input$fit_uncertainty_imis_scale_init,
     imis_tail_scale = input$fit_uncertainty_imis_tail_scale,

@@ -1,7 +1,7 @@
 ctgui_uncertainty_method_choices <- function() {
   c(
     "Hessian approximation" = "hessian",
-    "Local quadratic surrogate" = "surrogate",
+    "Hessian, checked by importance sampling" = "checked",
     "Importance sampling" = "is",
     "Score bootstrap" = "bootstrap",
     "Full subject bootstrap" = "fullbootstrap",
@@ -12,7 +12,7 @@ ctgui_uncertainty_method_choices <- function() {
 
 ctgui_uncertainty_draw_choices <- function(method = "hessian") {
   method <- match.arg(method, unname(ctgui_uncertainty_method_choices()))
-  if (identical(method, "is")) return(c("Importance sampling" = "imis"))
+  if (method %in% c("is", "checked")) return(c("Importance sampling" = "imis"))
   if (method %in% c("bootstrap", "fullbootstrap")) {
     return(c("Automatic" = "auto", "Empirical draws" = "empirical",
       "Normal approximation" = "normal", "Importance sampling" = "imis"))
@@ -25,32 +25,29 @@ ctgui_uncertainty_default_draws <- function(method = "hessian") {
   unname(ctgui_uncertainty_draw_choices(method))[1L]
 }
 
-ctgui_uncertainty_control <- function(ridge = 1e-8, hessian_step = 1e-3,
-  surrogate_npoints = NA, surrogate_scale = .5, surrogate_profile = TRUE,
-  surrogate_profile_target_drop = NA, surrogate_profile_max_step = 64,
-  imis_max_iter = 50, imis_scale_init = 1.1, imis_tail_scale = 1.1,
-  is_ess = 100, is_itersize = 1000, bootstrap_fit_cores = 1,
-  bootstrap_tol = 1e-5) {
-  optional_number <- function(x) {
+# Each entry is passed only when its field holds a value. Left blank, ctsem
+# uses its own default, which for several of these depends on the method
+# (imisMaxIter and isitersize are 100 for 'checked', 50 and 1000 otherwise).
+ctgui_uncertainty_control <- function(ridge = NA, hessian_step = NA,
+  imis_max_iter = NA, imis_scale_init = NA, imis_tail_scale = NA,
+  is_ess = NA, is_itersize = NA, bootstrap_fit_cores = NA,
+  bootstrap_tol = NA) {
+  optional_number <- function(x, as = as.numeric) {
     x <- suppressWarnings(as.numeric(x)[1])
-    if (is.na(x)) NULL else x
+    if (is.na(x)) NULL else as(x)
   }
-  list(
-    ridge = as.numeric(ridge)[1],
-    hessianStep = as.numeric(hessian_step)[1],
-    surrogateNpoints = optional_number(surrogate_npoints),
-    surrogateScale = as.numeric(surrogate_scale)[1],
-    surrogateProfile = isTRUE(surrogate_profile),
-    surrogateProfileTargetDrop = optional_number(surrogate_profile_target_drop),
-    surrogateProfileMaxStep = as.numeric(surrogate_profile_max_step)[1],
-    imisMaxIter = as.integer(imis_max_iter)[1],
-    imisScaleInit = as.numeric(imis_scale_init)[1],
-    imisTailScale = as.numeric(imis_tail_scale)[1],
-    isESS = as.numeric(is_ess)[1],
-    isitersize = as.integer(is_itersize)[1],
-    bootstrapFitCores = as.integer(bootstrap_fit_cores)[1],
-    bootstrapTol = as.numeric(bootstrap_tol)[1]
+  control <- list(
+    ridge = optional_number(ridge),
+    hessianStep = optional_number(hessian_step),
+    imisMaxIter = optional_number(imis_max_iter, as.integer),
+    imisScaleInit = optional_number(imis_scale_init),
+    imisTailScale = optional_number(imis_tail_scale),
+    isESS = optional_number(is_ess),
+    isitersize = optional_number(is_itersize, as.integer),
+    bootstrapFitCores = optional_number(bootstrap_fit_cores, as.integer),
+    bootstrapTol = optional_number(bootstrap_tol)
   )
+  control[!vapply(control, is.null, logical(1L))]
 }
 
 ctgui_uncertainty_optimcontrol <- function(method = "hessian", draws = "auto",
@@ -111,11 +108,6 @@ ctgui_uncertainty_summary <- function(fit) {
   if (!is.null(fullbootstrap)) {
     lines <- c(lines, paste("Full-bootstrap refits retained:", length(fullbootstrap$sampledSubjects %||% list())),
       paste("Full-bootstrap workers:", fullbootstrap$outerCores %||% "unknown"))
-  }
-  surrogate <- uncertainty$details$surrogate
-  if (!is.null(surrogate)) {
-    lines <- c(lines, paste("Surrogate points used:", surrogate$diagnostics$nUsed %||% surrogate$nfinite %||% "unknown"),
-      paste("Surrogate profile directions adjusted:", surrogate$profile$nAdjusted %||% 0L))
   }
   covariance <- uncertainty$details$covariance %||% uncertainty$details$proposal_covariance
   if (!is.null(covariance)) {
