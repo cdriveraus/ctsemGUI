@@ -21,7 +21,7 @@ Imports:
     bslib,
     callr,
     Matrix,
-    ctsem (>= 4.0.0),
+    ctsem (>= 3.11.1),
     shiny,
     methods,
     utils,

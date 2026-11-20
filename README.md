@@ -34,9 +34,18 @@ ctgui_launch_app()
 
 This starts a local Shiny app in your R session.
 
-`ctgui_launch_app()` is the package's supported public API. Model-building,
-matrix-editing, validation, and conversion helpers are implementation details
-used by the app rather than functions intended for external scripts.
+`ctgui_explore(fit)` opens a separate app for checking a fitted model: fit
+diagnostics, score tests, and suggested model changes. It needs ctsem 4.0 or
+later, which is not yet on CRAN:
+
+```r
+remotes::install_github("cdriveraus/ctsem")
+```
+
+`ctgui_launch_app()` and `ctgui_explore()` are the package's supported public
+API. Model-building, matrix-editing, validation, and conversion helpers are
+implementation details used by the app rather than functions intended for
+external scripts.
 
 ## What The GUI Does
 

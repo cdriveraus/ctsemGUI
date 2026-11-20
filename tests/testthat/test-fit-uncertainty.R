@@ -1,6 +1,11 @@
 test_that("uncertainty choices keep importance sampling unambiguous", {
-  expect_true(all(c("hessian", "checked", "is", "bootstrap", "fullbootstrap", "sandwich", "opg") %in%
-    unname(ctgui_uncertainty_method_choices())))
+  choices <- unname(ctgui_uncertainty_method_choices())
+  expect_true(all(c("hessian", "is", "bootstrap", "fullbootstrap", "sandwich", "opg") %in% choices))
+  # Only what the installed ctsem accepts: 'surrogate' on 3.11, 'checked' on 4.0.
+  accepted <- eval(formals(ctsem::ctOptimUncertainty)$uncertainty)
+  expect_true(all(choices %in% accepted))
+  expect_equal("checked" %in% choices, "checked" %in% accepted)
+  expect_equal("surrogate" %in% choices, "surrogate" %in% accepted)
   expect_equal(unname(ctgui_uncertainty_draw_choices("is")), "imis")
   expect_equal(unname(ctgui_uncertainty_draw_choices("checked")), "imis")
   expect_true("empirical" %in% unname(ctgui_uncertainty_draw_choices("bootstrap")))

@@ -1,17 +1,28 @@
+# Every uncertainty method the GUI has a label for. ctsem 3.11 has
+# 'surrogate', which 4.0 replaced with 'checked'.
+ctgui_uncertainty_method_labels <- c(
+  "Hessian approximation" = "hessian",
+  "Hessian, checked by importance sampling" = "checked",
+  "Local quadratic surrogate" = "surrogate",
+  "Importance sampling" = "is",
+  "Score bootstrap" = "bootstrap",
+  "Full subject bootstrap" = "fullbootstrap",
+  "Sandwich covariance" = "sandwich",
+  "OPG covariance" = "opg"
+)
+
+# The methods offered: those the installed ctOptimUncertainty() accepts.
 ctgui_uncertainty_method_choices <- function() {
-  c(
-    "Hessian approximation" = "hessian",
-    "Hessian, checked by importance sampling" = "checked",
-    "Importance sampling" = "is",
-    "Score bootstrap" = "bootstrap",
-    "Full subject bootstrap" = "fullbootstrap",
-    "Sandwich covariance" = "sandwich",
-    "OPG covariance" = "opg"
-  )
+  accepted <- tryCatch(
+    eval(formals(getExportedValue("ctsem", "ctOptimUncertainty"))$uncertainty, baseenv()),
+    error = function(e) NULL)
+  labels <- ctgui_uncertainty_method_labels
+  if (is.character(accepted) && length(accepted)) labels <- labels[labels %in% accepted]
+  labels
 }
 
 ctgui_uncertainty_draw_choices <- function(method = "hessian") {
-  method <- match.arg(method, unname(ctgui_uncertainty_method_choices()))
+  method <- match.arg(method, unname(ctgui_uncertainty_method_labels))
   if (method %in% c("is", "checked")) return(c("Importance sampling" = "imis"))
   if (method %in% c("bootstrap", "fullbootstrap")) {
     return(c("Automatic" = "auto", "Empirical draws" = "empirical",
@@ -52,7 +63,7 @@ ctgui_uncertainty_control <- function(ridge = NA, hessian_step = NA,
 
 ctgui_uncertainty_optimcontrol <- function(method = "hessian", draws = "auto",
   finishsamples = 1000, control = list()) {
-  method <- match.arg(method, unname(ctgui_uncertainty_method_choices()))
+  method <- match.arg(method, unname(ctgui_uncertainty_method_labels))
   allowed_draws <- unname(ctgui_uncertainty_draw_choices(method))
   if (!draws %in% allowed_draws) draws <- allowed_draws[1L]
   list(
