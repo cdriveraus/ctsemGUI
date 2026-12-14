@@ -89,10 +89,19 @@ ctgui_ctsem_call <- function(name, ..., .args = NULL) {
   if (!available) stop("The loaded ctsem version does not provide ", name, call. = FALSE)
   args <- c(list(...), .args %||% list())
   # Model construction is an internal GUI operation; ctModel's console
-  # diagnostics belong in the app's status surfaces, not the R console.
+  # diagnostics belong in the app's status surfaces, not the R console. The
+  # warning for TI predictors without effects is reported by the validation
+  # (ctgui_unused_tipreds), and ctsem 3.11 gives it no class.
   if (identical(name, "ctModel")) {
     args$silent <- TRUE
-    return(suppressMessages(do.call(getExportedValue("ctsem", name), args)))
+    return(withCallingHandlers(
+      suppressMessages(do.call(getExportedValue("ctsem", name), args)),
+      warning = function(w) {
+        if (inherits(w, "ctTipredNoEffects") ||
+            grepl("TI predictors included but no effects specified", conditionMessage(w), fixed = TRUE)) {
+          invokeRestart("muffleWarning")
+        }
+      }))
   }
   do.call(getExportedValue("ctsem", name), args)
 }

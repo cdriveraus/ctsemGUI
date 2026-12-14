@@ -6,7 +6,7 @@ test_that("spec field commits distinguish unchanged and structural edits", {
   values <- list(
     latent_names = "eta1, eta2", manifest_names = "y1, y2",
     tdpred_names = "", tipred_names = "", type = "ct",
-    tipredDefault = TRUE, id = "id", time = "time"
+    tipredDefault = FALSE, id = "id", time = "time"
   )
   fields <- ctgui_spec_fields(values, spec)
   expect_false(ctgui_spec_fields_changed(spec, fields))

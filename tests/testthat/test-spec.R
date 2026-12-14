@@ -120,12 +120,9 @@ test_that("latex equations are produced from ctsem", {
 test_that("annotated TI parameter settings survive matrix round trips", {
   skip_if_not_installed("ctsem")
 
-  expect_warning(
-    spec <- ctgui_spec(
-      latent_names = "eta", manifest_names = "Y",
-      tipred_names = c("age", "group"), tipredDefault = FALSE
-    ),
-    "TI predictors included but no effects specified", fixed = TRUE
+  spec <- ctgui_spec(
+    latent_names = "eta", manifest_names = "Y",
+    tipred_names = c("age", "group"), tipredDefault = FALSE
   )
   spec <- ctgui_set_matrix_value(spec, "DRIFT", "eta", "eta", label = "auto_eta||TRUE||age")
   expect_equal(ctgui_matrix(spec, "DRIFT")[1, 1], "auto_eta")
@@ -211,18 +208,31 @@ test_that("expression detection identifies specifications requiring compilation"
   expect_true(ctgui_spec_has_expressions(spec))
 })
 
+test_that("the validation names TI predictors that moderate no parameter", {
+  spec <- ctgui_spec(latent_names = "eta", manifest_names = "Y",
+    tipred_names = c("age", "group"))
+  expect_false(spec$tipredDefault)
+  messages <- ctgui_validate(spec)
+  expect_match(messages$message[messages$field == "tipredDefault"],
+    "No parameter is moderated by age, group.", fixed = TRUE)
+
+  # A predictor counts once a parameter takes its effect, or a cell reads it.
+  spec <- ctgui_set_parameter_metadata(spec, "DRIFT", "eta", "eta", tipred_effects = "age")
+  expect_equal(ctgui_unused_tipreds(spec), "group")
+  spec <- ctgui_set_matrix_value(spec, "CINT", "eta", "CINT", label = "c1 * group")
+  expect_equal(ctgui_unused_tipreds(spec), character())
+
+  every <- ctgui_spec(latent_names = "eta", manifest_names = "Y",
+    tipred_names = c("age", "group"), tipredDefault = TRUE)
+  expect_false("tipredDefault" %in% ctgui_validate(every)$field)
+})
+
 test_that("parameter metadata retains all selected-cell settings", {
-  expect_warning(
-    spec <- ctgui_spec(
-      latent_names = "eta", manifest_names = "Y",
-      tipred_names = c("age", "group"), tipredDefault = FALSE
-    ),
-    "TI predictors included but no effects specified", fixed = TRUE
+  spec <- ctgui_spec(
+    latent_names = "eta", manifest_names = "Y",
+    tipred_names = c("age", "group"), tipredDefault = FALSE
   )
-  expect_warning(
-    spec <- ctgui_set_matrix_value(spec, "DRIFT", "eta", "eta", label = "auto_eta"),
-    "TI predictors included but no effects specified", fixed = TRUE
-  )
+  spec <- ctgui_set_matrix_value(spec, "DRIFT", "eta", "eta", label = "auto_eta")
   spec <- ctgui_set_parameter_metadata(
     spec, "DRIFT", "eta", "eta",
     transform = "exp(param)", indvarying = TRUE, sdscale = 0.75,

@@ -89,10 +89,12 @@ test_that("a renamed TI predictor keeps its effects", {
   spec <- quiet(ctgui_example_spec(ctgui_example("real_data")))
   spec <- commit_fields(spec, payload(spec, tipredDefault = FALSE))
   spec <- quiet(ctgui_set_parameter_metadata(spec, "DRIFT", "etaY1", "etaY1", tipred_effects = "TI1"))
+  before <- fitted_pars(spec)
   renamed <- commit_fields(spec, payload(spec, tipred_names = c("age", spec$tipred_names[-1])))
   pars <- fitted_pars(renamed)
+  moderated <- function(p, field) sort(p$param[as.logical(p[[field]])])
   expect_true(as.logical(pars$age_effect[pars$param == "drift_etaY1"]))
-  expect_equal(sum(as.logical(pars$age_effect)), 1L)
+  expect_equal(moderated(pars, "age_effect"), moderated(before, "TI1_effect"))
 })
 
 test_that("an equality constraint across matrix defaults shares one transform", {
