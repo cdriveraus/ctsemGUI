@@ -26,7 +26,7 @@ ctgui_spec(
   tdpred_names = character(),
   tipred_names = character(),
   matrices = NULL,
-  tipredDefault = TRUE
+  tipredDefault = FALSE
 )
 
 ctgui_validate(spec)
@@ -92,7 +92,9 @@ other types.}
 
 \item{matrices}{Optional named list of matrix overrides.}
 
-\item{tipredDefault}{Passed to \code{ctsem::ctModel()}.}
+\item{tipredDefault}{Passed to \code{ctsem::ctModel()}. TRUE gives each free
+parameter an effect of every time independent predictor. FALSE (the
+default) gives effects only to the parameters chosen for each predictor.}
 
 \item{spec}{A \code{ctsemgui_spec} object.}
 

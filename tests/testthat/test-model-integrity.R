@@ -21,6 +21,7 @@ commit_fields <- function(spec, fields) quiet(ctgui_commit_result(ctgui_commit_s
 test_that("TI effects shown are the TI effects fitted, and unticking one removes it", {
   skip_if_not_installed("ctsem")
   spec <- quiet(ctgui_example_spec(ctgui_example("real_data")))
+  spec <- commit_fields(spec, payload(spec, tipredDefault = TRUE))
   pars <- fitted_pars(spec)
   metadata <- spec$parameter_metadata
   for (tipred in spec$tipred_names) {
@@ -46,7 +47,7 @@ test_that("a model built with tipredDefault = FALSE loads without gaining TI eff
   expect_false(any(as.logical(fitted_pars(loaded)$g_effect)))
   expect_false(isTRUE(loaded$tipredDefault))
 
-  # ctsem 3.12 records the setting, which then wins over what the effects
+  # ctsem 4.0 records the setting, which then wins over what the effects
   # suggest; 3.11 does not, and the effects decide.
   recorded <- quiet(ctsem::ctModel(LAMBDA = diag(2), manifestNames = c("y1", "y2"),
     latentNames = c("a", "b"), TIpredNames = "g", tipredDefault = TRUE, type = "ct", silent = TRUE))
