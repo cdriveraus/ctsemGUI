@@ -75,7 +75,7 @@ ctgui_parameter_annotation_encode <- function(param, transform = "",
   # effects in either editor is preserved when the model is rebuilt.
   suffix <- c(transform, if (isTRUE(indvarying)) "TRUE" else "FALSE", if (identical(scale, 1)) "" else as.character(scale))
   # The same holds for TI effects: an omitted field means ctsem's tipredDefault,
-  # so a parameter shown with none was fitted with every predictor. An empty
+  # so under TRUE a parameter shown with none was fitted with every predictor. An empty
   # field is ctsem's "none", and the GUI's flags are then what is fitted.
   if (isTRUE(explicit_tipreds)) return(paste(c(param, suffix, paste(tipreds, collapse = ",")), collapse = "|"))
   if (length(tipreds)) suffix <- c(suffix, paste(tipreds, collapse = ","))

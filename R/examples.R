@@ -219,7 +219,7 @@ ctgui_example_catalog <- function() {
 
     real_data = list(
       title = "Real data, with predictors",
-      brief = "ctsem's own test dataset: two processes, a time-dependent and a time-independent predictor.",
+      brief = "ctsem's own test dataset: two processes, a time-dependent predictor and three time-independent predictors.",
       detail = paste(
         "This one has unequal",
         "intervals, missing observations and predictors of both kinds, so it is",
@@ -227,7 +227,8 @@ ctgui_example_catalog <- function() {
         "predictor matrices are actually used. The model lets each subject start",
         "from their own initial state but gives everyone the same measurement",
         "intercepts: with 30 subjects, letting both vary left their",
-        "correlations poorly determined."
+        "correlations poorly determined. The three time-independent predictors",
+        "moderate the measurement intercepts."
       ),
       look_for = paste(
         "Start at Data > Summary and Data > Visuals to see the missingness and",
@@ -240,7 +241,7 @@ ctgui_example_catalog <- function() {
       # named apart from the data columns their indicators take.
       model = list(
         structure = "coupled", processes = c("etaY1", "etaY2"), indicators = 1L,
-        fixed_across_subjects = "MANIFESTMEANS"
+        fixed_across_subjects = "MANIFESTMEANS", moderated_by_tipreds = "MANIFESTMEANS"
       ),
       roles = list(
         id = "id", time = "time",
@@ -296,6 +297,12 @@ ctgui_example_spec <- function(example, base = NULL) {
   for (matrix in plan$fixed_across_subjects %||% character()) {
     for (row in rownames(spec$matrices[[matrix]])) {
       spec <- ctgui_set_parameter_metadata(spec, matrix, row, matrix, indvarying = FALSE)
+    }
+  }
+  # Every TI predictor moderates the parameters of these vector matrices.
+  for (matrix in plan$moderated_by_tipreds %||% character()) {
+    for (row in rownames(spec$matrices[[matrix]])) {
+      spec <- ctgui_set_parameter_metadata(spec, matrix, row, matrix, tipred_effects = spec$tipred_names)
     }
   }
   spec

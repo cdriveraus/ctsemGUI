@@ -251,7 +251,7 @@ ui <- shiny::fluidPage(
               class = "control-grid",
               shiny::selectInput("type", arg_label("Time model", "help_gui_time_model", "Continuous or discrete time model"),
                 choices = c("Continuous time (ct)" = "ct", "Discrete time (dt)" = "dt"), selected = spec$type),
-              shiny::checkboxInput("tipredDefault", "Time independent predictors moderate all parameters by default (uncheck for no moderation unless specified)", value = isTRUE(spec$tipredDefault))
+              shiny::checkboxInput("tipredDefault", "Time independent predictors moderate every free parameter (unchecked: only the parameters chosen for them)", value = isTRUE(spec$tipredDefault))
             )
           ),
           shiny::div(

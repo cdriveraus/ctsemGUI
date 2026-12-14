@@ -45,7 +45,9 @@ ctgui_matrices_ctmodel_rejects <- function(matrix_names) {
 #' @param tdpred_names Optional time-dependent predictor names.
 #' @param tipred_names Optional time-independent predictor names.
 #' @param matrices Optional named list of matrix overrides.
-#' @param tipredDefault Passed to `ctsem::ctModel()`.
+#' @param tipredDefault Passed to `ctsem::ctModel()`. TRUE gives each free
+#'   parameter an effect of every time independent predictor. FALSE (the
+#'   default) gives effects only to the parameters chosen for each predictor.
 #' @param free_defaults Whether data generation should substitute stable
 #'   numeric defaults for free model parameters.
 #'
@@ -63,7 +65,7 @@ ctgui_spec <- function(latent_names = "eta1",
     tdpred_names = character(),
     tipred_names = character(),
     matrices = NULL,
-    tipredDefault = TRUE) {
+    tipredDefault = FALSE) {
 
   type <- match.arg(type)
   # A GUI session deliberately begins as a draft.  ctsem itself needs both
@@ -195,6 +197,18 @@ print.ctsemgui_spec <- function(x, ...) {
   cat("  matrices: ", paste(ctgui_matrix_names(x), collapse = ", "), "\n", sep = "")
   cat("  source: ", x$source, "\n", sep = "")
   invisible(x)
+}
+
+# TI predictors that no parameter takes an effect of and no matrix cell reads.
+ctgui_unused_tipreds <- function(spec) {
+  metadata <- spec$parameter_metadata
+  if (!length(spec$tipred_names) || is.null(metadata) || !nrow(metadata)) return(character())
+  cells <- unlist(lapply(spec$matrices, as.character), use.names = FALSE)
+  if (any(grepl("tipreds[", cells, fixed = TRUE))) return(character())
+  spec$tipred_names[vapply(spec$tipred_names, function(tipred) {
+    !any(metadata[[paste0(tipred, "_effect")]] %in% TRUE) &&
+      !any(grepl(paste0("\\b", tipred, "\\b"), cells))
+  }, logical(1L))]
 }
 
 #' @rdname ctgui_spec
@@ -337,8 +351,12 @@ ctgui_validate <- function(spec) {
     }
   }
 
-  if (length(spec$tipred_names) > 0L && isTRUE(spec$tipredDefault)) {
-    add_message("info", "tipredDefault", "TI predictors moderate all free parameters by default; set tipredDefault = FALSE to choose which parameters they moderate")
+  unused <- ctgui_unused_tipreds(spec)
+  if (length(unused)) {
+    add_message("warning", "tipredDefault", paste0(
+      "No parameter is moderated by ", paste(unused, collapse = ", "),
+      ". Choose the parameters under Time Independent Predictors in a matrix cell's details, ",
+      "or check 'Time independent predictors moderate every free parameter' under Options."))
   }
 
   pars <- spec$matrices[["PARS"]]
@@ -618,15 +636,16 @@ ctgui_spec_from_model <- function(model) {
     tdpred_names = model$TDpredNames %||% character(),
     tipred_names = model$TIpredNames %||% character(),
     matrices = matrices,
-    tipredDefault = TRUE
+    tipredDefault = FALSE
   )
   spec$model <- model
   spec$pars <- model$pars
   spec$parameter_metadata <- ctgui_parameter_metadata_from_pars(model$pars, spec$tipred_names, spec$matrices)
-  # The default for parameters added later. ctsem 3.12 keeps it on the model;
+  # The default for parameters added later. ctsem 4.0 keeps it on the model;
   # 3.11 does not, and assuming TRUE gave a model built with FALSE an effect of
   # every predictor on every parameter, so there it follows the effects read
-  # from the parameters above.
+  # from the parameters above. A model without TI predictors takes the GUI's
+  # default.
   effects <- grep("_effect$", names(spec$parameter_metadata), value = TRUE)
   if (is.logical(model[["tipredDefault"]]) && length(model[["tipredDefault"]]) == 1L) {
     spec$tipredDefault <- isTRUE(model[["tipredDefault"]])

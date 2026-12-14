@@ -21,6 +21,7 @@ commit_fields <- function(spec, fields) quiet(ctgui_commit_result(ctgui_commit_s
 test_that("TI effects shown are the TI effects fitted, and unticking one removes it", {
   skip_if_not_installed("ctsem")
   spec <- quiet(ctgui_example_spec(ctgui_example("real_data")))
+  spec <- commit_fields(spec, payload(spec, tipredDefault = TRUE))
   pars <- fitted_pars(spec)
   metadata <- spec$parameter_metadata
   for (tipred in spec$tipred_names) {
@@ -46,7 +47,7 @@ test_that("a model built with tipredDefault = FALSE loads without gaining TI eff
   expect_false(any(as.logical(fitted_pars(loaded)$g_effect)))
   expect_false(isTRUE(loaded$tipredDefault))
 
-  # ctsem 3.12 records the setting, which then wins over what the effects
+  # ctsem 4.0 records the setting, which then wins over what the effects
   # suggest; 3.11 does not, and the effects decide.
   recorded <- quiet(ctsem::ctModel(LAMBDA = diag(2), manifestNames = c("y1", "y2"),
     latentNames = c("a", "b"), TIpredNames = "g", tipredDefault = TRUE, type = "ct", silent = TRUE))
@@ -88,10 +89,12 @@ test_that("a renamed TI predictor keeps its effects", {
   spec <- quiet(ctgui_example_spec(ctgui_example("real_data")))
   spec <- commit_fields(spec, payload(spec, tipredDefault = FALSE))
   spec <- quiet(ctgui_set_parameter_metadata(spec, "DRIFT", "etaY1", "etaY1", tipred_effects = "TI1"))
+  before <- fitted_pars(spec)
   renamed <- commit_fields(spec, payload(spec, tipred_names = c("age", spec$tipred_names[-1])))
   pars <- fitted_pars(renamed)
+  moderated <- function(p, field) sort(p$param[as.logical(p[[field]])])
   expect_true(as.logical(pars$age_effect[pars$param == "drift_etaY1"]))
-  expect_equal(sum(as.logical(pars$age_effect)), 1L)
+  expect_equal(moderated(pars, "age_effect"), moderated(before, "TI1_effect"))
 })
 
 test_that("an equality constraint across matrix defaults shares one transform", {
