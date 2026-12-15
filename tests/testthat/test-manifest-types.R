@@ -188,9 +188,9 @@ test_that("a specification carries its measurement model into ctsem", {
 test_that("THRESHOLDS is not carried as an editable matrix", {
   skip_without_extended_measurement()
   skip_if_not_installed("ctsem")
-  # ctModelMatrices() reports it, but ctModel() has no such argument and the
-  # thresholds are derived from the category count. Carrying it would break
-  # every rebuild.
+  # ctModelMatrices() reports it, and ctModel() takes it from ctsem 4.0, but
+  # the GUI derives the thresholds from the category count. The matrix has one
+  # column per threshold, so carrying it would break resizing and rebuilds.
   spec <- ordinal_spec()
   expect_false("THRESHOLDS" %in% names(spec$matrices))
   expect_no_error(quiet_types(ctgui_to_ctsem_model(spec)))

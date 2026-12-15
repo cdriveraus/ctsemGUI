@@ -229,8 +229,8 @@ ctgui_matrix_group_names <- function(spec, group = "Dynamics") {
 
 # The matrix editor is one of the three ways a model gets specified, so it has
 # to account for measurement types too. Thresholds are the visible consequence
-# of an ordinal variable, and they are not an editable matrix: ctModel has no
-# THRESHOLDS argument and derives them from the category count.
+# of an ordinal variable, and they are not an editable matrix: the GUI derives
+# them from the category count (ctgui_derived_matrices).
 ctgui_measurement_matrix_note <- function(spec) {
   types <- spec$manifest_type %||% integer()
   if (!length(types)) return(NULL)
