@@ -142,6 +142,10 @@ test_that("tab commits carry specification values atomically", {
   expect_match(app_js, "specification_authored: specificationDirty", fixed = TRUE)
   expect_match(app_js, '"latent_names", "manifest_names"', fixed = TRUE)
   expect_match(app_js, '[id^=\\"manifest_type_\\"]', fixed = TRUE)
+  # A Selectize choice triggers its change without an originalEvent, so a
+  # press in the control is what marks it as the user's.
+  expect_match(app_js, 'app.on("mousedown keydown", ".selectize-control"', fixed = TRUE)
+  expect_match(app_js, 'this === selectizeChoosing', fixed = TRUE)
 })
 
 test_that("application stylesheet retains the established UI contracts", {

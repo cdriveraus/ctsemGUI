@@ -108,11 +108,28 @@
     // The Specification controls are present while hidden.  A visual-editor
     // commit updates them asynchronously, so a tab switch must not treat their
     // older browser values as a newly authored specification.
-    app.on("input change", [
+    var specificationControls = [
       "#latent_names", "#manifest_names", "#tdpred_names", "#tipred_names",
       "#id", "#time", "#type", "#tipredDefault", "[id^='manifest_type_']"
-    ].join(", "), function (event) {
-      if (event.originalEvent) specificationDirty = true;
+    ].join(", ");
+    // A choice in a Selectize control reaches its <select> as a change event
+    // that Selectize triggers itself, with no originalEvent, as does a value
+    // the server sends after a commit. A pointer or key press in the control
+    // marks its changes as the user's until focus leaves it; without this, a
+    // type, ID column or time model chosen with the mouse was never committed.
+    var selectizeChoosing = null;
+    app.on("mousedown keydown", ".selectize-control", function () {
+      var select = $(this).closest(".shiny-input-container").find("select");
+      selectizeChoosing = select.is(specificationControls) ? select[0] : null;
+    });
+    app.on("focusout", ".selectize-control", function () {
+      selectizeChoosing = null;
+    });
+    app.on("input change", specificationControls, function (event) {
+      if (event.originalEvent ||
+          (event.type === "change" && this === selectizeChoosing)) {
+        specificationDirty = true;
+      }
     });
 
     app.on("click", ".ctgui-spec-add", function () {
