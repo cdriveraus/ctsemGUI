@@ -13,6 +13,8 @@ ctgui_matrix_schema <- function(spec) {
   td_rows <- if (length(td) && !is.null(spec$Tpoints)) {
     paste0(rep(td, times = spec$Tpoints), "_T", rep(seq_len(spec$Tpoints), each = length(td)))
   } else character()
+  thresholds <- ctgui_threshold_colnames(
+    ctgui_threshold_count(spec$manifest_type, spec$ncategories))
 
   entry <- function(order, rows, cols, triangular = "none", visual = NULL,
                     default = NULL) {
@@ -32,7 +34,9 @@ ctgui_matrix_schema <- function(spec) {
       default = function() ctgui_label_matrix("MANIFESTMEANS", manifest, "mean", ncol = 1L)),
     MANIFESTVAR = entry(50L, manifest, manifest, triangular = "diagonal",
       visual = "state_space", default = function() ctgui_diag_label_matrix("MANIFESTVAR", manifest)),
-    DRIFT = entry(60L, latent, latent, visual = "state_space",
+    # ctModel() builds the default from the category counts.
+    THRESHOLDS = entry(55L, manifest, thresholds, visual = NULL, default = NULL),
+    DRIFT =entry(60L, latent, latent, visual = "state_space",
       default = function() ctgui_label_matrix("DRIFT", latent, latent)),
     CINT = entry(70L, latent, "CINT", visual = "state_space",
       default = function() ctgui_fixed_matrix(0, latent, "cint", ncol = 1L)),
@@ -51,6 +55,10 @@ ctgui_matrix_schema <- function(spec) {
 ctgui_matrix_schema_dims <- function(spec) {
   schema <- ctgui_matrix_schema(spec)
   keep <- c(ctgui_required_matrices)
+  if (ctgui_threshold_count(spec$manifest_type, spec$ncategories) > 0L &&
+      ctgui_thresholds_editable()) {
+    keep <- c(keep, "THRESHOLDS")
+  }
   if (length(spec$tdpred_names)) keep <- c(keep, "TDPREDEFFECT")
   if (length(spec$tdpred_names) && !is.null(spec$Tpoints)) {
     keep <- c(keep, "TDPREDMEANS", "TDPREDVAR")

@@ -13,6 +13,13 @@ ctgui_measurement_input_values <- getFromNamespace("ctgui_measurement_input_valu
 ctgui_respec_preserving <- getFromNamespace("ctgui_respec_preserving", "ctsemGUI")
 ctgui_measurement_matrix_note <- getFromNamespace("ctgui_measurement_matrix_note", "ctsemGUI")
 ctgui_manifest_type_available <- getFromNamespace("ctgui_manifest_type_available", "ctsemGUI")
+ctgui_thresholds_editable <- getFromNamespace("ctgui_thresholds_editable", "ctsemGUI")
+ctgui_threshold_inactive_cells <- getFromNamespace("ctgui_threshold_inactive_cells", "ctsemGUI")
+ctgui_matrix_group_names <- getFromNamespace("ctgui_matrix_group_names", "ctsemGUI")
+ctgui_generation_matrices <- getFromNamespace("ctgui_generation_matrices", "ctsemGUI")
+ctgui_ctmodel_args <- getFromNamespace("ctgui_ctmodel_args", "ctsemGUI")
+ctgui_commit_spec <- getFromNamespace("ctgui_commit_spec", "ctsemGUI")
+ctgui_commit_result <- getFromNamespace("ctgui_commit_result", "ctsemGUI")
 
 # ctModel()'s argument names in ctsem 3.11.1, verbatim, so what the tests
 # simulate is the real signature rather than a guess at it. The three the
@@ -52,6 +59,13 @@ local_ctsem_3_12 <- function(env = parent.frame()) {
 skip_without_extended_measurement <- function() {
   testthat::skip_if_not(ctgui_manifest_type_available(2L),
     "installed ctsem has no ordinal, count or censored measurement")
+}
+
+# ctsem 4.0's ctModel() takes THRESHOLDS, and the GUI then edits it as a matrix.
+skip_without_threshold_matrix <- function() {
+  skip_without_extended_measurement()
+  testthat::skip_if_not(ctgui_thresholds_editable(),
+    "installed ctModel() has no THRESHOLDS argument")
 }
 
 quiet_types <- function(code) suppressWarnings(suppressMessages(force(code)))
@@ -185,15 +199,29 @@ test_that("a specification carries its measurement model into ctsem", {
   expect_equal(model$censormax, c(Inf, 20))
 })
 
-test_that("THRESHOLDS is not carried as an editable matrix", {
+test_that("THRESHOLDS is an editable measurement matrix where ctModel() takes it", {
+  skip_without_threshold_matrix()
+  spec <- ordinal_spec()
+  thresholds <- spec$matrices$THRESHOLDS
+  expect_equal(dimnames(thresholds),
+    list(c("mood", "score"), paste0("threshold", 1:4)))
+  expect_equal(unname(thresholds["mood", ]),
+    c("0", "threshold_mood_2", "threshold_mood_3", "threshold_mood_4"))
+  expect_equal(unname(thresholds["score", ]), rep("0", 4L))
+  expect_true("THRESHOLDS" %in% ctgui_matrix_group_names(spec, "Measurement"))
+  # The censored variable's row is never read, so the editor disables it.
+  expect_equal(ctgui_threshold_inactive_cells(spec, thresholds),
+    rbind(rep(FALSE, 4L), rep(TRUE, 4L)))
+  expect_no_error(quiet_types(ctgui_to_ctsem_model(spec)))
+})
+
+test_that("THRESHOLDS is not carried where ctModel() has no such argument", {
   skip_without_extended_measurement()
   skip_if_not_installed("ctsem")
-  # ctModelMatrices() reports it, and ctModel() takes it from ctsem 4.0, but
-  # the GUI derives the thresholds from the category count. The matrix has one
-  # column per threshold, so carrying it would break resizing and rebuilds.
+  local_ctsem_3_12()
   spec <- ordinal_spec()
   expect_false("THRESHOLDS" %in% names(spec$matrices))
-  expect_no_error(quiet_types(ctgui_to_ctsem_model(spec)))
+  expect_false("THRESHOLDS" %in% names(ctgui_ctmodel_args(spec)))
 })
 
 test_that("an incomplete choice is a draft rather than a crash", {
@@ -317,19 +345,151 @@ test_that("a summary describes a variable in the terms of its type", {
 test_that("the matrix editor explains what is not a matrix", {
   skip_without_extended_measurement()
   skip_if_not_installed("ctsem")
-  notes <- ctgui_measurement_matrix_note(ordinal_spec())
+  spec <- ordinal_spec()
+  notes <- ctgui_measurement_matrix_note(spec)
   combined <- paste(notes, collapse = " ")
 
-  # Thresholds and censoring limits are consequences of a type, not cells.
-  expect_match(combined, "not edited here", fixed = TRUE)
+  # Censoring limits are constants of a type, not cells.
   expect_match(combined, "not parameters", fixed = TRUE)
-  # And the note says where the level actually is, because a reader who
-  # cannot edit the thresholds needs to know what to edit instead.
-  expect_match(combined, "first fixed at zero", fixed = TRUE)
+  # The note says where the level is set, and which matrix holds the
+  # thresholds where there is one.
   expect_match(combined, "MANIFESTMEANS", fixed = TRUE)
+  if (ctgui_thresholds_editable()) {
+    expect_match(combined, "set in THRESHOLDS", fixed = TRUE)
+    expect_match(combined, "fixed at zero by default", fixed = TRUE)
+  }
+
+  local({
+    local_ctsem_3_12()
+    old <- paste(ctgui_measurement_matrix_note(spec), collapse = " ")
+    expect_match(old, "not edited here", fixed = TRUE)
+    expect_match(old, "first fixed at zero", fixed = TRUE)
+  })
 
   plain <- quiet_types(ctgui_spec(latent_names = "eta1", manifest_names = "y1"))
   expect_null(ctgui_measurement_matrix_note(plain))
+})
+
+two_ordinal_spec <- function(ncategories = c(5L, 5L)) {
+  quiet_types(ctgui_spec(
+    latent_names = c("eta1", "eta2"), manifest_names = c("mood", "energy"),
+    manifest_type = c(2L, 2L), ncategories = ncategories
+  ))
+}
+
+# Both variables estimate one set of gaps between thresholds.
+shared_thresholds_spec <- function() {
+  spec <- two_ordinal_spec()
+  edited <- spec
+  edited$matrices$THRESHOLDS[, 2:4] <- matrix(
+    rep(c("gap2", "gap3", "gap4"), each = 2L), 2L, 3L)
+  quiet_types(ctgui_commit_result(ctgui_commit_spec(spec, edited, reason = "matrix-cell")))
+}
+
+respec_types <- function(spec, manifest_type, ncategories,
+    manifest_names = spec$manifest_names, rename = character()) {
+  previous <- spec
+  updated <- quiet_types(ctgui_respec_preserving(
+    spec, latent_names = spec$latent_names, manifest_names = manifest_names,
+    manifest_type = manifest_type, ncategories = ncategories, rename = rename
+  ))
+  quiet_types(ctgui_commit_result(ctgui_commit_spec(previous, updated, reason = "specification")))
+}
+
+test_that("thresholds shared across variables are built, exported and loaded", {
+  skip_without_threshold_matrix()
+  spec <- shared_thresholds_spec()
+  expect_equal(spec$source, "ctsem")
+
+  pars <- spec$model$pars
+  cells <- pars[pars$matrix %in% "THRESHOLDS" & !is.na(pars$param), , drop = FALSE]
+  expect_equal(nrow(cells), 6L)
+  expect_setequal(cells$param, c("gap2", "gap3", "gap4"))
+  # The gaps keep ctsem's positive transform: the GUI writes no transform.
+  expect_true(all(grepl("log1p_exp", cells$transform, fixed = TRUE)))
+
+  code <- ctgui_export_code(spec)
+  expect_match(code, "THRESHOLDS", fixed = TRUE)
+  env <- new.env(parent = globalenv())
+  quiet_types(eval(parse(text = code), envir = env))
+  exported <- ctsem::ctModelMatrices(get("model", envir = env))$THRESHOLDS
+  expect_equal(unname(exported[, 2]), c("gap2", "gap2"))
+
+  loaded <- quiet_types(ctgui_spec_from_model(spec$model))
+  expect_equal(unname(loaded$matrices$THRESHOLDS), unname(spec$matrices$THRESHOLDS))
+})
+
+test_that("a free first threshold beside a free manifest mean is reported", {
+  skip_without_threshold_matrix()
+  spec <- two_ordinal_spec()
+  edited <- spec
+  edited$matrices$THRESHOLDS["mood", "threshold1"] <- "start_mood"
+  refused <- quiet_types(ctgui_commit_result(ctgui_commit_spec(spec, edited, reason = "matrix-cell")))
+
+  # ctModel() refuses it. The editor keeps the edit and validation says why,
+  # rather than the refusal first appearing when the model is fitted.
+  expect_equal(unname(refused$matrices$THRESHOLDS["mood", "threshold1"]), "start_mood")
+  validation <- ctgui_validate(refused)
+  errors <- validation[validation$severity == "error", , drop = FALSE]
+  expect_equal(errors$field, "model")
+  expect_match(errors$message, "neither is identified", fixed = TRUE)
+  expect_error(quiet_types(ctgui_to_ctsem_model(refused)), "neither is identified")
+
+  # With the manifest mean fixed, the first threshold sets the level.
+  fixed <- refused
+  fixed$matrices$MANIFESTMEANS["mood", 1L] <- "0"
+  built <- quiet_types(ctgui_commit_result(ctgui_commit_spec(refused, fixed, reason = "matrix-cell")))
+  expect_equal(built$source, "ctsem")
+  expect_false(any(ctgui_validate(built)$severity == "error"))
+  pars <- built$model$pars
+  expect_true("start_mood" %in% pars$param[pars$matrix %in% "THRESHOLDS"])
+})
+
+test_that("THRESHOLDS cells follow a change of category count, type or name", {
+  skip_without_threshold_matrix()
+  spec <- shared_thresholds_spec()
+
+  # Fewer categories: the cell past the last threshold goes back to 0.
+  fewer <- respec_types(spec, c(2L, 2L), c(4L, 5L))
+  expect_equal(fewer$source, "ctsem")
+  expect_equal(unname(fewer$matrices$THRESHOLDS["mood", ]), c("0", "gap2", "gap3", "0"))
+  expect_equal(unname(fewer$matrices$THRESHOLDS["energy", ]), c("0", "gap2", "gap3", "gap4"))
+
+  # More categories: the new columns take ctsem's defaults.
+  more <- respec_types(spec, c(2L, 2L), c(7L, 5L))
+  expect_equal(more$source, "ctsem")
+  expect_equal(unname(more$matrices$THRESHOLDS["mood", ]),
+    c("0", "gap2", "gap3", "gap4", "threshold_mood_5", "threshold_mood_6"))
+  expect_equal(unname(more$matrices$THRESHOLDS["energy", ]),
+    c("0", "gap2", "gap3", "gap4", "0", "0"))
+
+  # A variable that stops being ordinal leaves its row at 0, and one that
+  # becomes ordinal takes ctsem's defaults rather than those zeros.
+  continuous <- respec_types(spec, c(0L, 2L), c(0L, 5L))
+  expect_equal(continuous$source, "ctsem")
+  expect_equal(unname(continuous$matrices$THRESHOLDS["mood", ]), rep("0", 4L))
+  expect_equal(unname(continuous$matrices$THRESHOLDS["energy", ]), c("0", "gap2", "gap3", "gap4"))
+  back <- respec_types(continuous, c(2L, 2L), c(5L, 5L))
+  expect_equal(unname(back$matrices$THRESHOLDS["mood", ]),
+    c("0", "threshold_mood_2", "threshold_mood_3", "threshold_mood_4"))
+
+  # A renamed variable keeps its row.
+  renamed <- respec_types(spec, c(2L, 2L), c(5L, 5L),
+    manifest_names = c("feeling", "energy"), rename = c(mood = "feeling"))
+  expect_equal(unname(renamed$matrices$THRESHOLDS["feeling", ]), c("0", "gap2", "gap3", "gap4"))
+})
+
+test_that("generated data takes positive gaps between thresholds", {
+  skip_without_threshold_matrix()
+  spec <- two_ordinal_spec(c(5L, 3L))
+  generation <- ctgui_generation_matrices(spec)
+  expect_equal(unname(generation$THRESHOLDS["mood", ]), c(0, 1, 1, 1))
+  expect_equal(unname(generation$THRESHOLDS["energy", ]), c(0, 1, 0, 0))
+  # ctModel() refuses a gap of 0, so a 0 here would stop generation.
+  preview <- spec
+  preview$matrices <- generation
+  preview$parameter_metadata <- preview$parameter_metadata[0, , drop = FALSE]
+  expect_no_error(quiet_types(ctgui_to_ctsem_model(preview)))
 })
 
 test_that("the engine sent to ctFit is resolved against the measurement types", {

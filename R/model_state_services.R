@@ -218,7 +218,7 @@ ctgui_matrix_group_names <- function(spec, group = "Dynamics") {
   present <- ctgui_matrix_names(spec)
   desired <- switch(group %||% "Dynamics",
     Dynamics = c("DRIFT", "CINT", "DIFFUSION"),
-    Measurement = c("LAMBDA", "MANIFESTMEANS", "MANIFESTVAR"),
+    Measurement = c("LAMBDA", "MANIFESTMEANS", "MANIFESTVAR", "THRESHOLDS"),
     Initial = c("T0MEANS", "T0VAR"),
     Predictors = c("TDPREDEFFECT", "TDPREDMEANS", "TDPREDVAR"),
     PARS = "PARS",
@@ -229,8 +229,8 @@ ctgui_matrix_group_names <- function(spec, group = "Dynamics") {
 
 # The matrix editor is one of the three ways a model gets specified, so it has
 # to account for measurement types too. Thresholds are the visible consequence
-# of an ordinal variable, and they are not an editable matrix: the GUI derives
-# them from the category count (ctgui_derived_matrices).
+# of an ordinal variable. From ctsem 4.0 they are edited in THRESHOLDS; before
+# it they follow from the category count and have no matrix.
 ctgui_measurement_matrix_note <- function(spec) {
   types <- spec$manifest_type %||% integer()
   if (!length(types)) return(NULL)
@@ -239,13 +239,23 @@ ctgui_measurement_matrix_note <- function(spec) {
   ordinal <- spec$manifest_names[types == 2L]
   if (length(ordinal)) {
     counts <- spec$ncategories[types == 2L]
-    notes <- c(notes, paste0(
-      "Ordinal: ", paste(paste0(ordinal, " (", counts, " categories)"), collapse = ", "),
-      ". Their thresholds follow from the category count and are not edited ",
-      "here: one fewer than there are categories, the first fixed at zero so ",
-      "the variable's level sits in MANIFESTMEANS. Change the category count ",
-      "under Model > Specification."
-    ))
+    listed <- paste(paste0(ordinal, " (", counts, " categories)"), collapse = ", ")
+    notes <- c(notes, if (ctgui_thresholds_editable()) {
+      paste0(
+        "Ordinal: ", listed, ". Their thresholds are set in THRESHOLDS, one ",
+        "fewer than there are categories. The first is fixed at zero by ",
+        "default, so MANIFESTMEANS sets the variable's level. Free the first ",
+        "threshold only where MANIFESTMEANS is fixed. Change the category ",
+        "count under Model > Specification."
+      )
+    } else {
+      paste0(
+        "Ordinal: ", listed, ". Their thresholds follow from the category ",
+        "count and are not edited here: one fewer than there are categories, ",
+        "the first fixed at zero so the variable's level sits in MANIFESTMEANS. ",
+        "Change the category count under Model > Specification."
+      )
+    })
   }
   censored <- spec$manifest_names[types == 4L]
   if (length(censored)) {
@@ -282,6 +292,7 @@ ctgui_matrix_note <- function(matrix_name) {
     MANIFESTMEANS = "Manifest intercepts. One entry per manifest variable.",
     MANIFESTVAR = "Lower triangular measurement-error matrix. Diagonal entries are error standard deviations; lower off-diagonals set unconstrained residual correlations.",
     T0MEANS = "Initial latent means at the start of each subject series.",
+    THRESHOLDS = "Thresholds of ordinal variables. Rows are manifest variables. Column 1 is the lowest threshold. Each later column is the distance from the previous threshold, estimated as a positive parameter. A name used in several rows estimates one threshold for those variables.",
     T0VAR = "Lower triangular initial-state covariance matrix. Diagonal entries are initial standard deviations; lower off-diagonals set unconstrained initial-state correlations.",
     TDPREDEFFECT = "Effects of time-dependent predictors on latent processes. Rows are latent processes, columns are TD predictors.",
     TDPREDMEANS = "Data generation only: means for simulated time-dependent predictors. This matrix is not estimated when fitting a model.",
@@ -298,6 +309,22 @@ ctgui_fixed_matrix_value <- function(value) {
 }
 
 ctgui_active_matrix_cell <- function(value) !ctgui_fixed_matrix_value(value)
+
+# The THRESHOLDS cells ctsem does not read: the rows of variables that are not
+# ordinal, and the cells past a variable's last threshold. ctModel() refuses
+# anything but 0 there.
+ctgui_threshold_inactive_cells <- function(spec, mat) {
+  if (length(spec$manifest_type) != nrow(mat)) {
+    return(matrix(FALSE, nrow(mat), ncol(mat)))
+  }
+  !ctgui_threshold_cells_used(spec$manifest_type, spec$ncategories, ncol(mat))
+}
+
+# THRESHOLDS columns are thresholds, not variables, so it has no network
+# diagram.
+ctgui_matrix_has_network <- function(matrix_name) {
+  !matrix_name %in% c("PARS", "THRESHOLDS")
+}
 
 ctgui_indvarying_t0means <- function(spec) {
   matrix <- spec$matrices[["T0MEANS"]]

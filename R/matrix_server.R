@@ -36,6 +36,19 @@ ctgui_sync_matrix_inputs_from_spec <- function(
   invisible(spec)
 }
 
+# shiny::textInput() is a div holding a label and the input, so the attribute
+# goes on the input itself: on the div it disables nothing.
+ctgui_disable_text_input <- function(tag, disabled = TRUE) {
+  if (!isTRUE(disabled)) return(tag)
+  tag$children <- lapply(tag$children, function(child) {
+    if (inherits(child, "shiny.tag") && identical(child$name, "input")) {
+      child$attribs$disabled <- "disabled"
+    }
+    child
+  })
+  tag
+}
+
 ctgui_matrix_network_id <- function(matrix_name, field) {
   paste0(
     "matrix_network_", ctgui_matrix_id_part(matrix_name), "_", field
@@ -558,6 +571,9 @@ ctgui_matrix_server <- function(
     inactive_names <- if (identical(matrix_name, "T0VAR")) {
       ctgui_indvarying_t0means(spec)
     } else character()
+    inactive_cells <- if (identical(matrix_name, "THRESHOLDS")) {
+      ctgui_threshold_inactive_cells(spec, mat)
+    }
     header <- shiny::tags$tr(
       shiny::tags$th(""), lapply(colnames(mat), shiny::tags$th)
     )
@@ -565,22 +581,20 @@ ctgui_matrix_server <- function(
       shiny::tags$tr(
         shiny::tags$th(rownames(mat)[row]),
         lapply(seq_len(ncol(mat)), function(col) {
-          inactive <- identical(matrix_name, "T0VAR") &&
+          inactive <- (identical(matrix_name, "T0VAR") &&
             (rownames(mat)[row] %in% inactive_names ||
-              colnames(mat)[col] %in% inactive_names)
+              colnames(mat)[col] %in% inactive_names)) ||
+            (!is.null(inactive_cells) && isTRUE(inactive_cells[row, col]))
           shiny::tags$td(
             class = if (inactive) "matrix-inactive" else NULL,
             shiny::div(
               class = "matrix-cell", `data-matrix` = matrix_name,
               `data-row` = row, `data-col` = col,
-              shiny::textInput(
+              ctgui_disable_text_input(shiny::textInput(
                 ctgui_matrix_cell_id(matrix_name, row, col),
                 label = NULL, value = as.character(mat[row, col]),
                 width = "100%"
-              ) |>
-                shiny::tagAppendAttributes(
-                  disabled = if (inactive) "disabled" else NULL
-                ),
+              ), inactive),
               if (!inactive && ctgui_active_matrix_cell(mat[row, col])) {
                 metadata_badges(
                   spec, matrix_name, rownames(mat)[row], colnames(mat)[col]
@@ -608,6 +622,15 @@ ctgui_matrix_server <- function(
           )
         )
       },
+      if (!is.null(inactive_cells) && any(inactive_cells)) {
+        shiny::tags$p(
+          class = "matrix-note",
+          paste(
+            "Inactive cells belong to variables that are not ordinal, or lie",
+            "past a variable's last threshold. ctsem fixes them at 0."
+          )
+        )
+      },
       shiny::div(
         class = "matrix-editor",
         shiny::tags$table(
@@ -617,7 +640,7 @@ ctgui_matrix_server <- function(
       ),
       shiny::uiOutput(paste0("matrix_cell_inspector_", id_part)),
       shiny::uiOutput(paste0("matrix_pars_details_", id_part)),
-      shiny::div(
+      if (ctgui_matrix_has_network(matrix_name)) shiny::div(
         class = "matrix-network",
         shiny::tags$h5("Network diagram"),
         shiny::div(
@@ -699,17 +722,19 @@ ctgui_matrix_server <- function(
       output_id <- paste0("matrix_network_", id_part)
       inspector_id <- paste0("matrix_cell_inspector_", id_part)
       pars_details_id <- paste0("matrix_pars_details_", id_part)
-      register_plot_export(output_id)
       output[[inspector_id]] <- shiny::renderUI(matrix_cell_inspector(name))
       output[[pars_details_id]] <- shiny::renderUI(matrix_pars_details(name))
-      output[[output_id]] <- shiny::renderPlot({
-        on.exit({
-          plot_cache[[output_id]] <- grDevices::recordPlot()
-        }, add = TRUE)
-        print(ctgui_draw_matrix_network(
-          current_spec(), name, matrix_network_options(name)
-        ))
-      }, height = 380)
+      if (ctgui_matrix_has_network(name)) {
+        register_plot_export(output_id)
+        output[[output_id]] <- shiny::renderPlot({
+          on.exit({
+            plot_cache[[output_id]] <- grDevices::recordPlot()
+          }, add = TRUE)
+          print(ctgui_draw_matrix_network(
+            current_spec(), name, matrix_network_options(name)
+          ))
+        }, height = 380)
+      }
     })
   })
   output$matrix_pars_editor <- shiny::renderUI({

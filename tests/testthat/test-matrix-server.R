@@ -114,3 +114,37 @@ test_that("a stale matrix event cannot restore a visually deleted diffusion path
     expect_equal(current_spec()$matrices$DIFFUSION["eta2", "eta1"], "0")
   })))
 })
+
+test_that("the Measurement tab edits THRESHOLDS with the cells ctsem does not read disabled", {
+  skip_if_not_installed("shiny")
+  skip_if_not(getFromNamespace("ctgui_thresholds_editable", "ctsemGUI")(),
+    "installed ctModel() has no THRESHOLDS argument")
+  spec <- suppressWarnings(suppressMessages(ctgui_spec(
+    latent_names = c("eta1", "eta2"), manifest_names = c("mood", "y"),
+    manifest_type = c(2L, 0L), ncategories = c(4L, 0L)
+  )))
+  server <- getFromNamespace("ctgui_app_server", "ctsemGUI")(
+    spec, getFromNamespace("ctgui_help_catalog", "ctsemGUI")()
+  )
+
+  expect_no_error(suppressWarnings(shiny::testServer(server, {
+    session$setInputs(matrix_group = "Measurement")
+    html <- paste(as.character(output$matrix_measurement_editor), collapse = "\n")
+    expect_match(html, "matrix_cell_THRESHOLDS_1_2", fixed = TRUE)
+    expect_match(html, "Inactive cells belong to variables", fixed = TRUE)
+    # The continuous variable's row: three cells, each input disabled.
+    inactive <- regmatches(html, gregexpr(
+      'id="matrix_cell_THRESHOLDS_2_[0-9]+"[^>]*disabled', html))[[1L]]
+    expect_length(inactive, 3L)
+    expect_false(grepl('id="matrix_cell_THRESHOLDS_1_2"[^>]*disabled', html))
+    expect_false(grepl("matrix_network_THRESHOLDS", html, fixed = TRUE))
+
+    session$setInputs(matrix_commit_nonce = list(
+      nonce = 1, id = "matrix_cell_THRESHOLDS_1_2", value = "gap2"
+    ))
+    session$flushReact()
+    expect_equal(unname(current_spec()$matrices$THRESHOLDS[1, 2]), "gap2")
+    pars <- current_spec()$model$pars
+    expect_true("gap2" %in% pars$param[pars$matrix %in% "THRESHOLDS"])
+  })))
+})

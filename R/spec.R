@@ -3,27 +3,23 @@ ctgui_required_matrices <- c(
   "MANIFESTVAR", "DRIFT", "CINT", "DIFFUSION"
 )
 
-ctgui_optional_matrices <- c("TDPREDEFFECT", "TDPREDMEANS", "TDPREDVAR", "PARS")
+ctgui_optional_matrices <- c("THRESHOLDS", "TDPREDEFFECT", "TDPREDMEANS", "TDPREDVAR", "PARS")
 
-# ctModelMatrices() reports THRESHOLDS for ordinal variables. The GUI derives
-# the thresholds from the category count and does not edit them. ctModel() has
-# no THRESHOLDS argument before ctsem 4.0, and from 4.0 the matrix has one
-# column per threshold, so it does not resize over the latents and manifests
-# as the other matrices do. It is dropped on the way in on every ctsem version
-# and described separately where it matters.
-ctgui_derived_matrices <- c("THRESHOLDS")
+# Matrices that ctModel() takes in some supported ctsem versions only, dropped
+# when the installed ctModel() cannot be inspected. Before ctsem 4.0, ctModel()
+# has no THRESHOLDS argument and builds the thresholds from the category count.
+ctgui_version_dependent_matrices <- c("THRESHOLDS")
 
-# The matrices the GUI does not carry: the derived ones above, and any the
-# loaded ctModel() has no argument for. ctModelMatrices() reports more
-# matrices than ctModel() will take back, and which ones depends on the ctsem
-# version: 3.12 added RAWPOPVAR, the population spread. Handing one back is an
-# "unused argument" error. The signature is read from the installed ctsem, so
-# a matrix added in a later version does not break the GUI.
+# The matrices the GUI does not carry: any the loaded ctModel() has no argument
+# for. ctModelMatrices() reports more matrices than ctModel() will take back,
+# and which ones depends on the ctsem version: 3.12 added RAWPOPVAR, the
+# population spread, and THRESHOLDS is an argument from 4.0. Handing one back
+# is an "unused argument" error. The signature is read from the installed
+# ctsem, so a matrix added in a later version does not break the GUI.
 ctgui_matrices_not_carried <- function(matrix_names) {
-  derived <- intersect(matrix_names, ctgui_derived_matrices)
   accepted <- ctgui_ctmodel_formals()
-  if (is.null(accepted)) return(derived)
-  union(derived, setdiff(matrix_names, accepted))
+  if (is.null(accepted)) return(intersect(matrix_names, ctgui_version_dependent_matrices))
+  setdiff(matrix_names, accepted)
 }
 
 #' Create, edit, validate, and export ctsem GUI specifications
@@ -295,6 +291,15 @@ ctgui_validate <- function(spec) {
     add_message(problem$severity %||% "warning", problem$field, problem$message)
   }
 
+  # An edit that ctModel() refuses, such as a THRESHOLDS cell it does not
+  # allow, leaves the previous model in place (ctgui_sync_model_from_matrices).
+  # Without this the refusal is first seen when the model is fitted.
+  source <- as.character(spec$source %||% "")
+  if (startsWith(source, "ctsem-unsynced: ")) {
+    add_message("error", "model", paste0("ctsem could not build the model from ",
+      "the last edit: ", sub("^ctsem-unsynced: ", "", source)))
+  }
+
   # A TI effect that is fixed to a value, or named so other parameters can
   # share it, is kept when the model is loaded but cannot be written back: this
   # GUI's label lists predictor names and nothing else. Saying so before the
@@ -533,14 +538,32 @@ ctgui_respec_preserving <- function(previous, latent_names, manifest_names,
   # PARS carries free parameters that belong to no particular variable, so it
   # survives a resize whole rather than cell by cell.
   rebuilt$matrices[["PARS"]] <- previous$matrices[["PARS"]]
+  # A THRESHOLDS cell is carried only where it is a threshold before and after:
+  # a variable that stops being ordinal, or has fewer categories, must leave 0
+  # in the cells ctsem no longer reads, and one that becomes ordinal or gains
+  # categories takes ctsem's defaults in its new cells rather than those zeros.
+  threshold_used <- function(spec, mat) {
+    ctgui_threshold_cells_used(spec$manifest_type, spec$ncategories, ncol(mat))
+  }
   for (matrix in intersect(names(previous$matrices), names(rebuilt$matrices))) {
     old <- previous$matrices[[matrix]]
     target <- rebuilt$matrices[[matrix]]
     if (!is.matrix(old) || !is.matrix(target)) next
+    carried_cell <- function(r, c, source_r, source_c) TRUE
+    if (identical(matrix, "THRESHOLDS")) {
+      used_old <- threshold_used(previous, old)
+      used_new <- threshold_used(rebuilt, target)
+      carried_cell <- function(r, c, source_r, source_c) {
+        isTRUE(used_new[r, c]) && isTRUE(used_old[source_r, source_c])
+      }
+    }
     for (r in seq_len(nrow(target))) for (c in seq_len(ncol(target))) {
       source_r <- match(inverse_name(rownames(target)[r]), rownames(old))
       source_c <- match(inverse_name(colnames(target)[c]), colnames(old))
-      if (!is.na(source_r) && !is.na(source_c)) target[r, c] <- old[source_r, source_c]
+      if (!is.na(source_r) && !is.na(source_c) &&
+          carried_cell(r, c, source_r, source_c)) {
+        target[r, c] <- old[source_r, source_c]
+      }
     }
     rebuilt$matrices[[matrix]] <- target
   }
@@ -797,6 +820,9 @@ ctgui_generation_default <- function(matrix_name, row, col) {
   if (matrix_name %in% c("DIFFUSION", "T0VAR")) return(ifelse(row == col, 1, 0))
   if (matrix_name %in% "MANIFESTVAR") return(ifelse(row == col, 0.1, 0))
   if (matrix_name %in% "LAMBDA") return(ifelse(row == col, 1, 0))
+  # Columns after the first are distances between thresholds, which ctsem
+  # refuses at 0.
+  if (matrix_name %in% "THRESHOLDS") return(ifelse(col == 1, 0, 1))
   rep(0, length(row))
 }
 
@@ -1016,6 +1042,7 @@ ctgui_apply_dimnames_to_one <- function(matrix_name, mat, latent_names, manifest
     CINT = list(latent_names, matrix_name),
     DIFFUSION = list(latent_names, latent_names),
     TDPREDEFFECT = list(latent_names, tdpred_names),
+    THRESHOLDS = list(manifest_names, ctgui_threshold_colnames(ncol(mat))),
     NULL
   )
   if (!is.null(dims) && length(dims[[1L]]) == nrow(mat) && length(dims[[2L]]) == ncol(mat)) {

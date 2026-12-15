@@ -375,3 +375,43 @@ ctgui_measurement_summary <- function(name, type, ncategories = 0L,
   }
   entry$label
 }
+
+# Thresholds of ordinal variables ---------------------------------------------
+#
+# ctsem 4.0's ctModel() takes THRESHOLDS: one row per manifest variable and a
+# column per threshold of the ordinal variable with the most categories.
+# Column 1 is the lowest threshold, fixed at 0 by default, and each later
+# column is the distance from the previous threshold. Only an ordinal row's
+# first ncategories - 1 cells are read; ctModel() refuses anything but 0 in
+# the others.
+
+# Whether thresholds are edited as a matrix: the installed ctModel() takes
+# THRESHOLDS. Before ctsem 4.0 they follow from the category count alone.
+ctgui_thresholds_editable <- function() {
+  "THRESHOLDS" %in% ctgui_ctmodel_formals()
+}
+
+ctgui_threshold_colnames <- function(n) {
+  if (n > 0L) paste0("threshold", seq_len(n)) else character()
+}
+
+# The number of THRESHOLDS columns: one fewer than the largest category count
+# among the ordinal variables, or 0 when there are none.
+ctgui_threshold_count <- function(manifest_type, ncategories) {
+  ordinal <- as.integer(manifest_type %||% integer()) == 2L
+  counts <- as.integer(ncategories %||% integer())
+  if (!any(ordinal) || length(counts) != length(ordinal)) return(0L)
+  max(0L, counts[ordinal] - 1L, na.rm = TRUE)
+}
+
+# TRUE for the THRESHOLDS cells ctsem reads: column j of an ordinal variable
+# with more than j categories.
+ctgui_threshold_cells_used <- function(manifest_type, ncategories,
+    ncol = ctgui_threshold_count(manifest_type, ncategories)) {
+  types <- as.integer(manifest_type %||% integer())
+  counts <- as.integer(ncategories %||% integer())
+  if (length(counts) != length(types)) counts <- rep(0L, length(types))
+  counts[is.na(counts)] <- 0L
+  outer(seq_along(types), seq_len(ncol),
+    function(i, j) types[i] == 2L & j <= counts[i] - 1L)
+}
