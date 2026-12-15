@@ -455,7 +455,7 @@ ctgui_matrix_server <- function(
           "Selected cell: ", ctgui_matrix_cell_coordinate(
             spec, matrix_name, row_name, col_name
           ),
-          "]. Settings apply to the free parameter in this cell and are ",
+          ". Settings apply to the free parameter in this cell and are ",
           "saved automatically."
         )
       ),
@@ -681,11 +681,16 @@ ctgui_matrix_server <- function(
         matrix_editor_block(spec, matrix_name)
       )
     })
+    # Every edit renders the group again. Without the open tab as `selected`,
+    # it returned to the first matrix after each cell.
+    tabs_id <- paste0("matrix_", tolower(group), "_tabs")
+    open <- shiny::isolate(input[[tabs_id]])
     do.call(
       shiny::tabsetPanel,
       c(
         list(
-          id = paste0("matrix_", tolower(group), "_tabs"), type = "pills"
+          id = tabs_id, type = "pills",
+          selected = if (length(open) && open %in% names) open
         ),
         panels
       )

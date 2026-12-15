@@ -139,6 +139,7 @@ test_that("the Measurement tab edits THRESHOLDS with the cells ctsem does not re
     expect_false(grepl('id="matrix_cell_THRESHOLDS_1_2"[^>]*disabled', html))
     expect_false(grepl("matrix_network_THRESHOLDS", html, fixed = TRUE))
 
+    session$setInputs(matrix_measurement_tabs = "THRESHOLDS")
     session$setInputs(matrix_commit_nonce = list(
       nonce = 1, id = "matrix_cell_THRESHOLDS_1_2", value = "gap2"
     ))
@@ -146,5 +147,9 @@ test_that("the Measurement tab edits THRESHOLDS with the cells ctsem does not re
     expect_equal(unname(current_spec()$matrices$THRESHOLDS[1, 2]), "gap2")
     pars <- current_spec()$model$pars
     expect_true("gap2" %in% pars$param[pars$matrix %in% "THRESHOLDS"])
+
+    # The edit renders the group again, with the open matrix still open.
+    html <- paste(as.character(output$matrix_measurement_editor), collapse = "\n")
+    expect_match(html, '<div class="tab-pane active" data-value="THRESHOLDS"', fixed = TRUE)
   })))
 })
