@@ -297,7 +297,7 @@ ctgui_explore_server <- function(entry) {
     shiny::observeEvent(input$run_proposals, {
       fit <- with_fit(TRUE)
       e <- current()
-      if (!is.null(fit)) start_job("proposals", "ctModelProposals", c(list(fit = fit,
+      if (!is.null(fit)) start_job("proposals", "ctModelImproveProposals", c(list(fit = fit,
         score = e$score, adequacy = e$adequacy, cores = input$cores),
         if (!is.null(covariates())) list(covariates = covariates())))
     })

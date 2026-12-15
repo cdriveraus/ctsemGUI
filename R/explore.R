@@ -48,8 +48,8 @@ ctgui_explore <- function(x, launch.browser = interactive(), ...) {
 ctgui_explore_app <- function(x) {
   if (!requireNamespace("ctsem", quietly = TRUE) ||
       utils::packageVersion("ctsem") < "4.0.0" ||
-      !"ctModelProposals" %in% getNamespaceExports("ctsem")) {
-    stop("The explorer needs ctsem 4.0 or later, with ctModelProposals().",
+      !"ctModelImproveProposals" %in% getNamespaceExports("ctsem")) {
+    stop("The explorer needs ctsem 4.0 or later, with ctModelImproveProposals().",
       call. = FALSE)
   }
   entry <- ctgui_explore_entry(x)

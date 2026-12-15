@@ -1,11 +1,11 @@
 # The explorer's jobs on a real fit: checks run in the session's background
 # process and land on the model they were started for, and a change kept
 # from the Changes page becomes a model of its own. Needs Julia, and a
-# ctsem with ctModelProposals(); a few minutes.
+# ctsem with ctModelImproveProposals(); a few minutes.
 
 skip_on_cran()
-skip_if_not("ctModelProposals" %in% getNamespaceExports("ctsem"),
-  "needs a ctsem with ctModelProposals()")
+skip_if_not("ctModelImproveProposals" %in% getNamespaceExports("ctsem"),
+  "needs a ctsem with ctModelImproveProposals()")
 skip_if_not(isTRUE(tryCatch(ctsem::ctJuliaStatus()$available, error = function(e) FALSE)),
   "needs Julia")
 
@@ -47,7 +47,7 @@ test_that("checks and a refit run in the background and land where they belong",
     expect_s3_class(models()[[1]]$score, "ctScoreTest")
     run("run_proposals")
     pr <- models()[[1]]$proposals
-    expect_s3_class(pr, "ctModelProposals")
+    expect_s3_class(pr, "ctModelImproveProposals")
     zchange <- pr$change[startsWith(pr$change, "z ")]
     expect_length(zchange, 1L)
     session$setInputs(pick = zchange)

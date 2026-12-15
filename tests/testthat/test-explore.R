@@ -4,8 +4,8 @@
 # and tested there.
 
 skip_if_not(exists("plot.ctFitAdequacy", envir = asNamespace("ctsem"), inherits = FALSE) &&
-  "ctModelProposals" %in% getNamespaceExports("ctsem"),
-  "needs a ctsem with the diagnostics' plot methods and ctModelProposals()")
+  "ctModelImproveProposals" %in% getNamespaceExports("ctsem"),
+  "needs a ctsem with the diagnostics' plot methods and ctModelImproveProposals()")
 
 ex <- function(name) getFromNamespace(name, "ctsemGUI")
 
@@ -66,7 +66,7 @@ ex <- function(name) getFromNamespace(name, "ctsemGUI")
     stopped = "adequate"), class = "ctModelImprove")
   pr <- structure(data.frame(change = c("drift_eta1 individually varying",
     "a cycle of period 24"), family = c("heterogeneity", "periodic"), p = c(0.002, 0.01),
-    class = NA_character_, stringsAsFactors = FALSE), class = c("ctModelProposals", "data.frame"))
+    class = NA_character_, stringsAsFactors = FALSE), class = c("ctModelImproveProposals", "data.frame"))
   pr$proposal <- I(list(list(key = "het:drift_eta1"), list(key = "periodic:24")))
   list(adequacy = ad, score = st, improve = imp, proposals = pr)
 }
