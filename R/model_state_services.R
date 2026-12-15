@@ -275,8 +275,9 @@ ctgui_measurement_matrix_note <- function(spec) {
     labels <- vapply(types[types %in% c(1L, 3L)], ctgui_manifest_type_label, character(1L))
     notes <- c(notes, paste0(
       paste(paste0(other, " (", tolower(labels), ")"), collapse = ", "),
-      " are not Gaussian, so MANIFESTVAR is not an error standard deviation on ",
-      "the observed scale for them."
+      if (length(other) > 1L) " are" else " is",
+      " not Gaussian, so MANIFESTVAR is not an error standard deviation on ",
+      "the observed scale for ", if (length(other) > 1L) "them." else "it."
     ))
   }
   if (!length(notes)) return(NULL)
