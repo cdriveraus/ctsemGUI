@@ -36,7 +36,7 @@ ctgui_matrix_schema <- function(spec) {
       visual = "state_space", default = function() ctgui_diag_label_matrix("MANIFESTVAR", manifest)),
     # ctModel() builds the default from the category counts.
     THRESHOLDS = entry(55L, manifest, thresholds, visual = NULL, default = NULL),
-    DRIFT =entry(60L, latent, latent, visual = "state_space",
+    DRIFT = entry(60L, latent, latent, visual = "state_space",
       default = function() ctgui_label_matrix("DRIFT", latent, latent)),
     CINT = entry(70L, latent, "CINT", visual = "state_space",
       default = function() ctgui_fixed_matrix(0, latent, "cint", ncol = 1L)),
