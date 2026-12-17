@@ -10,10 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: r-lib/actions/setup-r@v2
+      - uses: ./.github/actions/install-r
+        with:
+          baseline-cpu: 'true'
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           dependencies: '"all"'
+          cache-version: 2
           # check-r-package runs rcmdcheck::rcmdcheck(); nothing else installs
           # it, and without it the step dies on "there is no package called
           # 'rcmdcheck'" before R CMD check starts.

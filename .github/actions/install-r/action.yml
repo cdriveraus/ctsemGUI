@@ -1,0 +1,28 @@
+name: Install R on a GitHub runner
+description: r-lib's setup-r, prepared for what the Ubuntu runner image gets in the way of
+
+inputs:
+  baseline-cpu:
+    description: Compile R packages for x86-64 without AVX, which CRAN's ctsem 3.11.1 needs
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    # The runner image lists Microsoft's apt repository, which nothing here
+    # uses. When it does not answer, apt-get update fails and setup-r with it.
+    - name: Remove the runner's Microsoft apt repository
+      shell: bash
+      run: grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs -r sudo rm -f
+    # The compiler on Ubuntu 26.04 runners uses AVX by default, and with AVX
+    # the Stan code of ctsem 3.11.1 does not compile against CRAN's StanHeaders
+    # 2.39 and RcppEigen 0.5 (stan-dev/math#3271). Without this the jobs pass
+    # only while a library cache holds a ctsem built earlier. ctsem 4.0 avoids
+    # the error, so this input can go once CRAN has it.
+    - name: Compile for baseline x86-64
+      if: inputs.baseline-cpu == 'true'
+      shell: bash
+      run: |
+        mkdir -p ~/.R
+        echo 'CXX17FLAGS = -O2 -march=x86-64' >> ~/.R/Makevars
+    - uses: r-lib/actions/setup-r@v2
