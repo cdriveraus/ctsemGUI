@@ -45,6 +45,12 @@ test_that("fit and uncertainty code reflects controls and remains valid R", {
 
   no_optimize <- expect_parseable_code(ctgui_output_fit_code(list(optimize = FALSE)))
   expect_false(grepl("optimcontrol", no_optimize, fixed = TRUE))
+  # Sampling, in the words of the ctsem installed.
+  expect_identical(ctgui_fit_method_args(TRUE, TRUE), list(optimize = TRUE))
+  expect_identical(ctgui_fit_method_args(FALSE, TRUE), list(sample = TRUE))
+  expect_identical(ctgui_fit_method_args(FALSE, FALSE), list(optimize = FALSE))
+  expect_match(no_optimize, if ("sample" %in% names(formals(ctsem::ctFit)))
+    "sample = TRUE" else "optimize = FALSE", fixed = TRUE)
 
   uncertainty <- expect_parseable_code(ctgui_output_uncertainty_code(list(
     uncertainty = "sandwich", draws = "normal", finishsamples = 125L,

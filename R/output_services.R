@@ -119,15 +119,23 @@ ctgui_output_base_code <- function(spec, source = ctgui_output_data_source()) {
   )
 }
 
+# ctFit's arguments for a fit that optimizes, or one that samples: sampling is
+# `sample = TRUE` from ctsem 4, and `optimize = FALSE` before it.
+ctgui_fit_method_args <- function(optimize,
+  has_sample = "sample" %in% names(formals(ctsem::ctFit))) {
+  if (optimize) list(optimize = TRUE) else
+    if (has_sample) list(sample = TRUE) else list(optimize = FALSE)
+}
+
 ctgui_output_fit_code <- function(options = list()) {
   optimize <- isTRUE(ctgui_code_option(options, "optimize", TRUE))
-  args <- list(
+  args <- c(list(
     datalong = ctgui_code_symbol("data"),
-    model = ctgui_code_symbol("model"),
-    optimize = optimize,
+    model = ctgui_code_symbol("model")
+  ), ctgui_fit_method_args(optimize), list(
     priors = ctgui_code_option(options, "priors"),
     cores = as.integer(ctgui_code_option(options, "cores", 1L))
-  )
+  ))
   args <- args[!vapply(args, is.null, logical(1L))]
   extra <- ctgui_code_option(options, "extra_args", list())
   if (!is.list(extra)) stop("extra_args must be a named list", call. = FALSE)

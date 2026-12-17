@@ -1531,14 +1531,14 @@ fit_call_args <- function(data) {
   engine <- fit_backend_for_model(spec)
   if (is.na(engine$backend)) stop(engine$message, call. = FALSE)
   if (nzchar(engine$message)) shiny::showNotification(engine$message, type = "warning")
-  args <- list(
+  args <- c(list(
     datalong = data,
-    model = ctgui_to_ctsem_model(spec, silent = TRUE),
-    optimize = input$fit_optimize,
+    model = ctgui_to_ctsem_model(spec, silent = TRUE)
+  ), ctgui_fit_method_args(isTRUE(input$fit_optimize)), list(
     cores = input$fit_cores,
     backend = engine$backend,
     plot = FALSE
-  )
+  ))
   args$priors <- arg_field("fit_priors", "help_fit_priors")
   extra <- more_args("fit")
   if (isTRUE(input$fit_optimize)) {
