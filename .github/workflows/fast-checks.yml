@@ -18,11 +18,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: r-lib/actions/setup-r@v2
+      - uses: ./.github/actions/install-r
+        with:
+          baseline-cpu: 'true'
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           dependencies: '"all"'
           extra-packages: any::roxygen2
+          cache-version: 2
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -61,8 +64,8 @@ jobs:
   tests:
     name: tests (ctsem ${{ matrix.ctsem }})
     runs-on: ubuntu-latest
-    # The juliaFit leg builds ctsem's Stan models from source when its commit
-    # is new. A run past this has hung rather than run long.
+    # The juliaFit leg builds the engine, about 30 minutes, when its source is
+    # new. A run past this has hung rather than run long.
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -74,20 +77,18 @@ jobs:
       # Consent to ctsem installing the engine's Julia dependencies from a
       # script. Julia itself comes from setup-julia below.
       CTSEM_JULIA_AGREE: 'yes'
-      # The workload replays whole fits to build a faster image, which costs
-      # most of the precompile time and is paid again on every engine change.
-      # The tests need the engine to load, not to be fast.
-      CTSEM_PRECOMPILE_WORKLOAD: 'false'
     steps:
       - uses: actions/checkout@v7
-      - uses: r-lib/actions/setup-r@v2
+      - uses: ./.github/actions/install-r
+        with:
+          baseline-cpu: ${{ matrix.ctsem == 'cran' }}
 
       # Only the juliaFit leg: CRAN's ctsem has no Julia backend.
       - uses: julia-actions/setup-julia@v3
         if: matrix.ctsem == 'juliaFit'
         with:
           # ctsem's pin, in R/ctJuliaInstall.R and its own CI.
-          version: '1.12.7'
+          version: '1.13.3'
       # The depot: registries, packages and compiled images, the engine's
       # among them, so an unchanged engine is not precompiled again.
       - uses: julia-actions/cache@v3
@@ -132,10 +133,14 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.ccache
-          key: ccache-ctsem-${{ steps.ctsem.outputs.sha }}
+          key: ccache-nodebug-ctsem-${{ steps.ctsem.outputs.sha }}
           restore-keys: |
-            ccache-ctsem-
+            ccache-nodebug-ctsem-
+      # The flags leave out R's default -g. With it ccache keys an object on
+      # its build directory, which pak names afresh for every build, so
+      # nothing hits, and each object is hundreds of megabytes.
       - name: Point R at ccache
+        id: ccache
         if: matrix.ctsem == 'juliaFit'
         shell: bash
         run: |
@@ -148,8 +153,10 @@ jobs:
             echo 'CXX14 = ccache g++'
             echo 'CXX17 = ccache g++'
             echo 'CXX20 = ccache g++'
+            echo 'CXXFLAGS = -O2'
+            echo 'CXX17FLAGS = -O2'
           } >> ~/.R/Makevars
-          printf 'max_size = 2.0G\nsloppiness = include_file_ctime,include_file_mtime,time_macros\n' > ~/.ccache/ccache.conf
+          printf 'max_size = 500M\nsloppiness = include_file_ctime,include_file_mtime,time_macros\n' > ~/.ccache/ccache.conf
           ccache -z
 
       - uses: r-lib/actions/setup-r-dependencies@v2
@@ -158,10 +165,10 @@ jobs:
           extra-packages: ${{ steps.ctsem.outputs.ref }}
           # Separate caches, or one leg restores the other's ctsem and pak
           # then replaces it on every run.
-          cache-version: ctsem-${{ matrix.ctsem }}
+          cache-version: ctsem-${{ matrix.ctsem }}-2
 
       - name: Compiler cache statistics
-        if: always() && matrix.ctsem == 'juliaFit'
+        if: always() && steps.ccache.outcome == 'success'
         run: ccache -s
 
       # A leg that silently installed the other ctsem would pass while testing
