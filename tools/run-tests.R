@@ -3,9 +3,10 @@ log_connection <- file(log_file, open = "wt")
 sink(log_connection, type = "output")
 sink(log_connection, type = "message")
 
+results <- NULL
 failure <- tryCatch(
   {
-    testthat::test_local(
+    results <- testthat::test_local(
       ".",
       reporter = "summary",
       stop_on_failure = TRUE,
@@ -27,3 +28,8 @@ if (!is.null(failure)) {
 }
 
 unlink(log_file)
+
+times <- as.data.frame(results)[c("file", "real")]
+times <- sort(tapply(times$real, times$file, sum), decreasing = TRUE)
+cat(sprintf("All tests passed in %.0f s. Slowest files:\n", sum(times)))
+cat(sprintf("%7.1f s  %s\n", head(times, 10), names(head(times, 10))), sep = "")
